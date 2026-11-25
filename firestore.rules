@@ -43,6 +43,11 @@ service cloud.firestore {
       allow update: if isAdmin() || (isStaff() && !changes().hasAny(['price','totalVisits','plan','startDate']));
       allow delete: if isAdmin();
     }
+    match /crm/{id} {
+      allow read: if isStaff();
+      allow write: if isAdmin();
+      allow delete: if isAdmin();
+    }
     match /audit/{id} {
       allow create: if isStaff();
       allow read: if isAdmin();
