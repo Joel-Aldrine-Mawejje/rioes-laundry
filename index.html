@@ -1923,4 +1923,283 @@ vNew=function(){
   },30);
 };
 </script>
+<script>
+(function p11(){
+
+/* tasks: dismiss all nudges + 2-day feedback delay + client prefs */
+var _tb=tasks;
+function newTasks(){
+  var now=Date.now();
+  var base=_tb();
+  var out=[];
+  for(var i=0;i<base.length;i++){
+    var x=base[i];
+    if(!x||!x[0])continue;
+    var key='dim'+(x[0]+x[1]).replace(/\W/g,'').slice(0,20);
+    try{if(localStorage.getItem(key))continue;}catch(e){}
+    if(x[0].indexOf('feedback')>-1||x[0].indexOf('Feedback')>-1){
+      var m=(x[1]||'').match(/RL(\d+)/);
+      if(m){var o=D.o.find(function(o){return String(o.id)===m[1]});
+        if(o){if(o.ct&&now-o.ct<2*DAY)continue;
+          var cp=D.c[o.ph];if(cp&&cp.noFeedback)continue;}}
+    }
+    var skip=false;
+    if(x[0].indexOf('Unpaid')>-1||x[0].indexOf('unpaid')>-1){
+      Object.keys(D.c).forEach(function(p){var c=D.c[p];if(c&&c.noUnpaid&&(x[1]||'').indexOf(c.name)>-1)skip=true;});
+    }
+    if(x[0].indexOf('Win')>-1||x[0].indexOf('back')>-1){
+      Object.keys(D.c).forEach(function(p){var c=D.c[p];if(c&&c.noWinback&&(x[1]||'').indexOf(c.name)>-1)skip=true;});
+    }
+    if(skip)continue;
+    if(!x[3]){var nx=x.slice();nx[3]="try{localStorage.setItem('"+key+"','1')}catch(e){};render()";x=nx;}
+    out.push(x);
+  }
+  return out;
+}
+window.tasks=newTasks;
+
+/* client detail: prefs + PDF */
+var _vcd=vClientDetail;
+function newVCD(p){
+  _vcd(p);
+  var view=document.getElementById('view');if(!view)return;
+  var c=D.c[p];if(!c)return;
+  var d=document.createElement('div');
+  d.className='card';
+  d.innerHTML='<b>Notification preferences</b>'+
+    '<div class="mut" style="margin-bottom:8px">Disable nudges for this client.</div>'+
+    ['noFeedback|Feedback survey','noUnpaid|Unpaid reminders','noWinback|Win-back messages'].map(function(pair){
+      var k=pair.split('|')[0],l=pair.split('|')[1];
+      return'<label class="ck" style="margin:6px 0"><input type="checkbox" data-p="'+p+'" data-k="'+k+'"'+(c[k]?' checked':'')+' onchange="p11pref(this)"> Disable '+l+'</label>';
+    }).join('')+
+    '<div class="row2" style="margin-top:10px"><button class="p" onclick="p11pdf(\''+p+'\')">Export PDF statement</button></div>';
+  var h2=view.querySelector('h2');if(h2)h2.parentNode.insertBefore(d,h2.nextSibling);
+}
+window.vClientDetail=newVCD;
+window.p11pref=function(inp){var p=inp.dataset.p,k=inp.dataset.k;if(!D.c[p])return;D.c[p][k]=inp.checked;save();toast(inp.checked?'Nudge disabled':'Nudge re-enabled');};
+window.p11pdf=function(p){
+  var c=D.c[p]||{};
+  var orders=D.o.filter(function(o){return o.ph===p}).sort(function(a,b){return b.t-a.t});
+  var spent=orders.reduce(function(a,o){return a+o.net},0);
+  var unpaid=orders.reduce(function(a,o){return a+bal(o)},0);
+  var rows=orders.map(function(o){
+    return'<tr><td>RL'+o.id+'</td><td>'+ld(o.t)+'</td><td>'+
+    (o.items||[]).map(function(i){return i.q+'\xd7'+i.n}).join(', ')+'</td><td>'+o.st+'</td>'+
+    '<td style="text-align:right">'+u(o.net)+'</td>'+
+    '<td style="text-align:right;color:'+(bal(o)?'#c00':'green')+'">'+u(bal(o))+'</td></tr>';
+  }).join('');
+  var html='<!DOCTYPE html><html><head><meta charset="utf-8"><style>'+
+    'body{font:13px Arial;padding:20px;color:#111}h1{color:#1e8fc9}'+
+    'table{width:100%;border-collapse:collapse;margin-top:12px}'+
+    'th{background:#e3f4fd;padding:7px;text-align:left}td{padding:6px 8px;border-bottom:1px solid #eee}'+
+    '.box{display:inline-block;background:#f3faff;border:1px solid #d3eaf7;border-radius:8px;padding:8px 14px;margin:4px}'+
+    '</style></head><body>'+
+    '<h1>Rioes Laundry &amp; Dry Cleaning</h1><p style="color:#888;margin-bottom:12px">Client Statement</p>'+
+    '<div class="box"><b>'+esc(c.name||p)+'</b></div>'+
+    '<div class="box">+'+p+'</div>'+
+    (c.addr?'<div class="box">'+esc(c.addr)+'</div>':'')+
+    '<br style="margin:8px"><div class="box">Orders: <b>'+orders.length+'</b></div>'+
+    '<div class="box">Total: <b>'+u(spent)+'</b></div>'+
+    '<div class="box" style="color:'+(unpaid?'#c00':'green')+'">Outstanding: <b>'+u(unpaid)+'</b></div>'+
+    '<div class="box">Points: <b>'+(c.pts||0)+'</b></div>'+
+    '<table><tr><th>Order</th><th>Date</th><th>Items</th><th>Status</th><th>Total</th><th>Balance</th></tr>'+
+    rows+'</table>'+
+    '<p style="margin-top:16px;color:#888;font-size:11px">Generated '+ld(Date.now())+' \u2013 Rioes Laundry, Kampala</p>'+
+    '</body></html>';
+  var blob=new Blob([html],{type:'text/html'});
+  var url=URL.createObjectURL(blob);
+  var w=window.open(url,'_blank');
+  if(w)setTimeout(function(){w.print();URL.revokeObjectURL(url)},600);
+};
+
+/* clients: paginated table + CSV import/export */
+var CPAGE=1,CPER=8;
+window.p11dlCSV=function(){
+  var csv='name,phone,address,birthday,gender\nAmina K.,0772100200,Ntinda,1998-11-10,Female\nBrian O.,0701555123,Kikoni,2000-03-02,Male';
+  var a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download='rioes_sample_clients.csv';document.body.appendChild(a);a.click();a.remove();
+};
+window.p11importCSV=function(text){
+  var lines=(text||'').trim().split('\n').filter(Boolean);if(lines.length<2)return toast('Empty CSV');
+  var hdrs=lines[0].split(',').map(function(h){return h.trim().toLowerCase()});var added=0;
+  lines.slice(1).forEach(function(line){
+    var cols=line.split(',').map(function(c){return c.trim().replace(/^"|"$/g,'')});
+    var row={};hdrs.forEach(function(h,i){row[h]=cols[i]||''});
+    var nm=row.name||'';var p2=ph(row.phone||'');
+    if(!nm&&p2.length<10)return;
+    var id=p2.length>=10?p2:'NOPH-'+Date.now()+'-'+(added);
+    if(!D.c[id])D.c[id]={name:nm||'Client',addr:row.address||'',bday:row.birthday||'',gen:row.gender||'',pts:0,spent:0,visits:0};
+    added++;
+  });
+  save();window.p11CSV=false;cl();toast(added+' clients imported');
+};
+window.p11exportCSV=function(){
+  var rows=['name,phone,address,birthday,gender,points,spent'];
+  Object.entries(D.c).forEach(function(e){rows.push(['"'+(e[1].name||'')+'"',e[0],e[1].addr||'',e[1].bday||'',e[1].gen||'',e[1].pts||0,e[1].spent||0].join(','))});
+  var a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(rows.join('\n'));a.download='rioes_clients_'+td()+'.csv';document.body.appendChild(a);a.click();a.remove();toast('Exported');
+};
+window.p11CSV=false;
+var _cl_base=cl;
+function newCl(){
+  if(window.cliDet)return;
+  var t=(sv||'').toLowerCase();
+  var all=Object.entries(D.c).filter(function(e){return!t||(e[1].name+' '+e[0]).toLowerCase().indexOf(t)>-1}).sort(function(a,b){return(a[1].name||'').localeCompare(b[1].name||'')});
+  var total=all.length,pages=Math.max(1,Math.ceil(total/CPER));
+  if(CPAGE>pages)CPAGE=1;
+  var slice=all.slice((CPAGE-1)*CPER,CPAGE*CPER);
+  var unpaidTotal=D.o.reduce(function(a,o){return a+bal(o)},0);
+  var el=document.getElementById('cl');if(!el)return;
+  var importHTML=window.p11CSV?
+    '<div class="card" style="border-color:var(--sky)"><div class="row"><b>Import clients from CSV</b>'+
+    '<button class="g" style="padding:4px 8px" onclick="window.p11CSV=false;cl()">\u2715</button></div>'+
+    '<div class="mut">Columns: name, phone, address, birthday, gender</div>'+
+    '<div class="row2"><button class="g" onclick="p11dlCSV()">\u2b07 Download sample CSV</button></div>'+
+    '<label>Select CSV file</label><input type="file" accept=".csv" onchange="var r=new FileReader();r.onload=function(){p11importCSV(r.result)};r.readAsText(this.files[0])">'+
+    '<label>Or paste CSV text</label>'+
+    '<textarea id="p11ct" rows="4" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:12px monospace" placeholder="name,phone\nAmina,0772100200"></textarea>'+
+    '<div class="row2"><button class="p" onclick="p11importCSV(document.getElementById(\'p11ct\').value)">Import</button></div></div>':'';
+  var hdr='<div class="row2" style="margin-bottom:8px">'+
+    '<span class="mut" style="font-size:13px">'+total+' client'+(total!==1?'s':'')+(unpaidTotal?' \u2022 <span style="color:#e5484d">'+u(unpaidTotal)+' outstanding</span>':'')+'</span>'+
+    '<button class="g" onclick="window.p11CSV=true;cl()">\u2b06 Import</button>'+
+    '<button class="g" onclick="p11exportCSV()">\u2b07 Export</button></div>';
+  var tbl='<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px">'+
+    '<thead><tr style="background:var(--tint)">'+
+    '<th style="padding:8px 10px">Client</th><th style="padding:8px 10px">Phone</th>'+
+    '<th style="padding:8px 10px;text-align:right">Orders</th><th style="padding:8px 10px;text-align:right">Spent</th>'+
+    '<th style="padding:8px 10px;text-align:right">Balance</th><th style="padding:8px 10px;text-align:right">Pts</th>'+
+    '<th style="padding:8px 10px;text-align:center">Action</th></tr></thead><tbody>'+
+    slice.map(function(e,i){
+      var p=e[0],c=e[1],ords=D.o.filter(function(o){return o.ph===p});
+      var unp=ords.reduce(function(a,o){return a+bal(o)},0);
+      return'<tr style="'+(i%2?'background:var(--tint)':'')+'">'+
+        '<td style="padding:8px 10px"><span style="color:var(--sky2);cursor:pointer;font-weight:600;text-decoration:underline" onclick="cliDet=\''+p+'\';render()">'+esc(c.name||p)+'</span>'+(c.sub?'<br><span class="mut" style="font-size:11px">\ud83d\udce6 '+(c.sub.plan||'Sub')+'</span>':'')+'</td>'+
+        '<td style="padding:8px 10px;color:var(--mut);font-size:12px">'+p+'</td>'+
+        '<td style="padding:8px 10px;text-align:right">'+ords.length+'</td>'+
+        '<td style="padding:8px 10px;text-align:right">'+u(c.spent||0)+'</td>'+
+        '<td style="padding:8px 10px;text-align:right;font-weight:bold;color:'+(unp?'#e5484d':'var(--ok)')+'">'+u(unp)+'</td>'+
+        '<td style="padding:8px 10px;text-align:right">'+(c.pts||0)+'</td>'+
+        '<td style="padding:8px 10px;text-align:center">'+
+        '<button class="g" style="font-size:11px;padding:3px 7px" onclick="cliDet=\''+p+'\';render()">View</button> '+
+        '<button class="g" style="font-size:11px;padding:3px 7px" onclick="p11pdf(\''+p+'\')">PDF</button></td></tr>';
+    }).join('')+'</tbody></table></div>';
+  var pag=pages>1?'<div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:13px;flex-wrap:wrap;gap:6px">'+
+    '<span class="mut">Showing '+((CPAGE-1)*CPER+1)+' to '+Math.min(CPAGE*CPER,total)+' of '+total+' records</span>'+
+    '<div style="display:flex;gap:4px;flex-wrap:wrap">'+
+    (CPAGE>1?'<button class="g" style="padding:4px 10px" onclick="CPAGE--;cl()">\u2039 Prev</button>':'')+
+    Array.from({length:pages},function(_,i){return i+1}).filter(function(n){return n===1||n===pages||Math.abs(n-CPAGE)<=1}).map(function(n){return'<button class="'+(n===CPAGE?'p':'g')+'" style="padding:4px 10px;min-width:36px" onclick="CPAGE='+n+';cl()">'+n+'</button>'}).join('')+
+    (CPAGE<pages?'<button class="g" style="padding:4px 10px" onclick="CPAGE++;cl()">Next \u203a</button>':'')+
+    '</div></div>':'';
+  el.innerHTML=importHTML+hdr+tbl+pag;
+}
+window.cl=newCl;
+window.CPAGE=CPAGE;window.CPER=CPER;
+
+/* CRM: quotation - opens blank page, no nested scripts */
+window.showQuote=function(id){
+  var a=CRM[id]||{};
+  var gp=a.monthlyRevenue&&a.grossMargin?Math.round(+a.monthlyRevenue*(+a.grossMargin/100)):0;
+  /* Build quotation as a Blob URL to avoid script tag issues */
+  var lines=[
+    '<!DOCTYPE html><html><head><meta charset="utf-8">',
+    '<title>Quotation - '+esc(a.name||'Prospect')+'</title>',
+    '<style>*{margin:0;padding:0;box-sizing:border-box}body{font:13px Arial;padding:24px;max-width:860px;margin:0 auto;color:#111}',
+    'h1{color:#1e8fc9;font-size:22px;margin-bottom:4px}.sub{color:#888;font-size:12px;margin-bottom:20px}',
+    '.sec{background:#f3faff;border:1px solid #d3eaf7;border-radius:10px;padding:16px;margin-bottom:14px}',
+    'table{width:100%;border-collapse:collapse}th{background:#e3f4fd;padding:8px;text-align:left}',
+    'td{padding:7px 8px;border-bottom:1px solid #eef}',
+    'input,textarea{border:1px solid #d3eaf7;border-radius:4px;padding:4px 6px;font:13px Arial;width:100%}',
+    '.tot{font-size:16px;font-weight:bold;color:#1e8fc9}',
+    '.btn{background:#1e8fc9;color:#fff;border:none;border-radius:8px;padding:10px 20px;font:600 14px Arial;cursor:pointer;margin-right:8px}',
+    '.gbtn{background:#25d366;color:#fff;border:none;border-radius:8px;padding:10px 20px;font:600 14px Arial;cursor:pointer}',
+    '@media print{.nobp{display:none}}</style></head><body>',
+    '<h1>Rioes Laundry &amp; Dry Cleaning</h1>',
+    '<div class="sub">Quotation &bull; Kampala &bull; Ref: QT-'+id+'</div>',
+    '<div class="sec"><b>Prepared for:</b><br><strong>'+esc(a.name||'')+'</strong>'+
+    (a.location?'<br>'+esc(a.location):'')+
+    (a.contactName?'<br>Attn: '+esc(a.contactName)+(a.role?', '+esc(a.role):''):'')+'</div>',
+    '<div class="sec"><b style="display:block;margin-bottom:10px">Service items</b>',
+    '<table id="qt"><thead><tr>',
+    '<th style="width:40%">Service</th><th style="text-align:right;width:22%">Unit price (UGX)</th>',
+    '<th style="text-align:right;width:16%">Qty/freq</th><th style="text-align:right;width:17%">Monthly (UGX)</th>',
+    '<th style="width:5%" class="nobp"></th></tr></thead>',
+    '<tbody id="qtb"><tr>',
+    '<td><input id="i0" value="Laundry service"></td>',
+    '<td><input id="p0" type="number" style="text-align:right" value="'+(a.monthlyRevenue||50000)+'" oninput="calcQ()"></td>',
+    '<td><input id="q0" type="number" style="text-align:right" value="1" oninput="calcQ()"></td>',
+    '<td style="text-align:right;font-weight:bold" id="l0">'+u(+(a.monthlyRevenue||50000))+'</td>',
+    '<td class="nobp"><button onclick="this.closest(\'tr\').remove();calcQ()" style="background:none;border:none;color:#e55;cursor:pointer;font-size:18px">&times;</button></td>',
+    '</tr></tbody></table>',
+    '<button class="nobp" onclick="addRow()" style="margin-top:8px;background:none;border:none;color:#1e8fc9;cursor:pointer;font:600 13px Arial">+ Add line</button>',
+    '<div style="margin-top:16px;border-top:2px solid #e3f4fd;padding-top:12px">',
+    '<div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>Subtotal/month</span><span id="qsub" style="font-weight:bold">'+u(+(a.monthlyRevenue||50000))+'</span></div>',
+    '<div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>Gross margin <input type="number" id="mgn" value="'+(a.grossMargin||35)+'" style="width:50px;text-align:center;padding:2px" oninput="calcQ()">%</span><span id="qgp" style="font-weight:bold;color:#1a9d6b">'+u(gp||Math.round(+(a.monthlyRevenue||50000)*0.35))+'</span></div>',
+    '<div style="display:flex;justify-content:space-between" class="tot"><span>Monthly revenue</span><span id="qtot">'+u(+(a.monthlyRevenue||50000))+'</span></div>',
+    '</div></div>',
+    '<div class="sec"><b style="display:block;margin-bottom:8px">Terms</b>',
+    '<textarea style="min-height:80px">Payment: Net 7 days. Pickup &amp; delivery included. 2-week trial.</textarea></div>',
+    '<div class="nobp" style="display:flex;gap:8px;margin-top:8px">',
+    '<button class="btn" onclick="window.print()">Print / PDF</button>',
+    (a.phone?'<button class="gbtn" onclick="shareWA()">WhatsApp</button>':''),
+    '</div>',
+    '</body></html>'
+  ];
+  /* Inject JS via a separate step after page loads using srcdoc */
+  var frame=document.createElement('iframe');
+  frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:none;z-index:999;background:#fff';
+  var closeBtn=document.createElement('button');
+  closeBtn.textContent='\u2715 Close';
+  closeBtn.style.cssText='position:fixed;top:10px;right:10px;z-index:1000;background:#e55;color:#fff;border:none;border-radius:8px;padding:8px 16px;font:bold 14px Arial;cursor:pointer';
+  closeBtn.onclick=function(){frame.remove();closeBtn.remove()};
+  document.body.appendChild(frame);document.body.appendChild(closeBtn);
+  var doc=frame.contentDocument||frame.contentWindow.document;
+  doc.open();doc.write(lines.join(''));doc.close();
+  /* Inject JS functions via script tag after document is set up */
+  var sc=doc.createElement('script');
+  sc.textContent=[
+    'function u(n){return"UGX "+Math.round(n).toLocaleString()}',
+    'function calcQ(){',
+    '  var rows=document.querySelectorAll("#qtb tr"),sub=0;',
+    '  rows.forEach(function(r,i){',
+    '    var ps=r.querySelectorAll("input[type=number]");',
+    '    var v=(+ps[0].value||0)*(+ps[1].value||0);',
+    '    var ld=r.querySelectorAll("td")[3];if(ld)ld.textContent=u(v);sub+=v;',
+    '  });',
+    '  var mgn=+(document.getElementById("mgn").value||35);',
+    '  document.getElementById("qsub").textContent=u(sub);',
+    '  document.getElementById("qgp").textContent=u(sub*mgn/100);',
+    '  document.getElementById("qtot").textContent=u(sub);',
+    '}',
+    'var rowIdx=1;',
+    'function addRow(){',
+    '  var tbody=document.getElementById("qtb");',
+    '  var tr=document.createElement("tr");',
+    '  tr.innerHTML=\'<td><input value="Service"></td><td><input type="number" style="text-align:right" value="10000" oninput="calcQ()"></td><td><input type="number" style="text-align:right" value="1" oninput="calcQ()"></td><td style="text-align:right;font-weight:bold">UGX 10,000</td><td><button onclick="this.closest(\\\'tr\\\').remove();calcQ()" style="background:none;border:none;color:#e55;cursor:pointer;font-size:18px">&times;</button></td>\';',
+    '  tbody.appendChild(tr);',
+    '}',
+    'function shareWA(){',
+    '  var tot=document.getElementById("qtot").textContent;',
+    '  var msg="Hello, please find our quotation for laundry services. Monthly value: "+tot+". Ref: QT-'+id+'";',
+    '  window.open("https://wa.me/'+( a.phone?a.phone.replace(/[^0-9]/g,'').replace(/^0/,'256'):''   )+'?text="+encodeURIComponent(msg),"_blank");',
+    '}',
+    'calcQ();'
+  ].join('\n');
+  doc.head.appendChild(sc);
+};
+/* Add quotation button to CRM detail */
+var _vCRMD=vCRMDetail;
+vCRMDetail=function(id){
+  _vCRMD(id);
+  var view=document.getElementById('view');if(!view)return;
+  var rows=view.querySelectorAll('.row2');
+  if(rows.length){
+    var last=rows[rows.length-1];
+    var btn=document.createElement('button');btn.className='p';
+    btn.innerHTML='\ud83d\udcc4 Generate quotation';
+    btn.onclick=function(){showQuote(id)};
+    last.insertBefore(btn,last.firstChild);
+  }
+};
+window.vCRMDetail=vCRMDetail;
+
+})();
+</script>
 </body></html>
