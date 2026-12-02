@@ -107,7 +107,7 @@ function oc(o){const i=S.indexOf(o.st);return `<div class="card"><div class="row
 function nav(){const h=NAV.map(n=>`<button class="nb ${V==n[0]?'on':''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${n[2]}</button>`).join('');
 $('#bot').innerHTML=h;$('#side').innerHTML='<div class="brand">Rioes Laundry<small>& Dry Cleaning, Kampala</small></div>'+h.replace(/<span>.*?<\/span>/g,m=>m.replace(/<\/?span>/g,'')+' ')}
 function go(v){V=v;q='';f='All';render();scrollTo(0,0)}
-function ROUTE(v){var FN={dash:function(){typeof vDash==='function'?vDash():vDash0()},work:function(){vWork()},new:function(){vNew()},orders:function(){vOrders()},cust:function(){vCust()},subs:function(){vSubsPage()},rep:function(){vRep()},set:function(){vSet()},reach:function(){vReach()},edit:function(){vEdit()},team:function(){vTeam()},audit:function(){vAudit()},ops:function(){vOps()},exp:function(){vExp()}};if(FN[v])FN[v]();else if(typeof vDash==='function')vDash()}
+function ROUTE(v){var FN={dash:function(){vDash()},work:function(){vWork()},new:function(){vNew()},orders:function(){vOrders()},cust:function(){vCust()},subs:function(){vSubsPage()},rep:function(){vRep()},set:function(){vSet()},reach:function(){vReach()},edit:function(){vEdit()},team:function(){vTeam()},audit:function(){vAudit()},ops:function(){vOps()},exp:function(){vExp()}};if(FN[v])FN[v]();else if(typeof vDash==='function')vDash()}
 function render(){nav();ROUTE(V)}
 function seed(){const n=Date.now(),d=864e5;D.c={'256772100200':{name:'Amina K.',pts:120,spent:120000,visits:6},'256701555123':{name:'Brian O.',pts:40,spent:40000,visits:2},'256759888777':{name:'Cynthia N.',pts:310,spent:310000,visits:11}};
 const mk=(id,p,it,st,t,ex)=>{const g=it.reduce((a,x)=>a+x.p*x.q,0);return{id,ph:p,items:it,express:ex,gross:g,disc:0,net:g,paid:st=='Collected'?g:Math.round(g/2),st,t}};
@@ -531,7 +531,7 @@ function subStatus(sub){
   if(sub.status==='Cancelled'||sub.status==='Paused')return sub.status;
   if(sub.endDate&&sub.endDate<td())return'Expired';
   var bl=subBalance(sub);
-  var in7=new Date(Date.now()+7*DAY).toISOString().slice(0,10);if(bl>0&&sub.endDate&&sub.endDate<in7)return'Overdue';
+  if(bl>0&&sub.endDate&&sub.endDate<ld(Date.now()+7*DAY))return'Overdue';
   return'Active';
 }
 function stCol(st){return{Active:'var(--ok)',Paused:'var(--sky2)',Overdue:'#e5484d',Expired:'var(--mut)',Cancelled:'var(--mut)'}[st]||'var(--ink)'}
