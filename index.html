@@ -116,6 +116,7 @@ function vDash0(){const t=new Date().toDateString(),rev=D.o.filter(o=>new Date(o
 $('#view').innerHTML=`<h2>Today at the counter</h2><div class="mut" style="margin:-6px 0 10px">${SY}</div><div class="grid"><div class="stat">Cash in today<b>${u(rev)}</b></div><div class="stat">In progress<b>${act.length}</b></div><div class="stat">Ready for pickup<b>${rd.length}</b></div><div class="stat">Clients<b>${Object.keys(D.c).length}</b></div></div>
 ${D.o.length?'':'<div class="card">No orders yet. Start with a real one, or load three demo orders to see how this behaves.<div class="row2"><button class="p" onclick="go(\'new\')">New order</button><button class="g" onclick="seed()">Load demo data</button></div></div>'}
 ${rd.length?'<h2>Waiting for collection</h2><div class="cols">'+rd.map(oc).join('')+'</div>':''}`}
+function vWork(){$('#view').innerHTML='<h2>Your board for today</h2><div class="cols">'+tk(tasks())+'</div>'}
 function vNew(){const c=D.c[ph(draft.ph)];
 $('#view').innerHTML=`<h2>New order</h2><div class="card"><label>Phone number</label><input id="fp" inputmode="tel" placeholder="0772 123 456" value="${esc(draft.ph)}" oninput="draft.ph=this.value;lk()">
 <label>Name</label><input id="fn" value="${esc(draft.name)}" oninput="draft.name=this.value"><div id="lk" class="mut"></div></div>
@@ -162,7 +163,7 @@ $('#view').innerHTML=`<h2>Reports</h2><div class="grid"><div class="stat">Cash c
 <script>
 if(D.cfg){SV=D.cfg.sv||SV;PER=D.cfg.per||PER;WA={...WA,...D.cfg.wa}}
 let cfgDirty=false,seg=0;
-const DAY=864e5,ld=t=>{const d=new Date(t);return d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})},td=()=>ld(Date.now()),PM=['Cash','Mobile money'],tag=o=>'RL'+o.id,bal=o=>o.net-o.paid;
+const DAY=864e5,ld=t=>{const d=new Date(t);return d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})},tdISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')},td=tdISO,PM=['Cash','Mobile money'],tag=o=>'RL'+o.id,bal=o=>o.net-o.paid;
 const fill=(t,v)=>t.replace(/\{(\w+)\}/g,(m,k)=>v[k]!==undefined?v[k]:m);
 function vars(o){const c=D.c[o.ph]||{};return{name:c.name||o.ph,tag:tag(o),date:ld(o.t),st:o.st,bal:u(bal(o)),total:u(o.net),paid:u(o.paid),pts:c.pts||0,staff:who()||'the team',items:o.items.map(x=>x.q+'× '+x.n).join(', ')}}
 function msg(o){return fill(o.st=='Ready'?WA.ready:o.st=='Collected'?WA.done:WA.upd,vars(o))}
@@ -276,13 +277,13 @@ function render(){D.o.forEach(o=>{if(!S.includes(o.st))o.st='Processing'});nav()
 render();
 </script>
 <script>function setT(id,v){if(!v)return;const o=D.o.find(x=>x.id==id);o.t=new Date(v+'T12:00:00').getTime();save();toast('Order date updated');render()}</script><script>
-let kp=30;
-function kpiHtml(){const d=kp,now=Date.now(),a=d?now-d*DAY:0,first={},cnt={};
+let kp=30;var kpFrom='',kpTo='';
+function kpiHtml(){const d=kp,now=Date.now(),a=d===-1&&kpFrom?new Date(kpFrom+'T00:00:00').getTime():d>0?now-d*DAY:0,first={},cnt={};
 D.o.forEach(o=>{cnt[o.ph]=(cnt[o.ph]||0)+1;if(!(o.ph in first)||o.t<first[o.ph])first[o.ph]=o.t});
 const C=(from,to)=>{const O=D.o.filter(o=>o.t>=from&&o.t<to),act=[...new Set(O.map(o=>o.ph))],nw=act.filter(p=>first[p]>=from).length;return{n:O.length,act:act.length,nw,ret:act.length-nw,aov:O.length?O.reduce((x,o)=>x+o.net,0)/O.length:0,base:Object.keys(first).filter(p=>first[p]<from).length}},
-cu=C(a,now+1),pv=d?C(now-2*d*DAY,a):null,all=Object.keys(cnt),rp=all.filter(p=>cnt[p]>1).length,pct=x=>Math.round(x*100)+'%',
+cu=C(a,d===-1&&kpTo?new Date(kpTo+'T23:59:59').getTime():now+1),pv=d?C(now-2*d*DAY,a):null,all=Object.keys(cnt),rp=all.filter(p=>cnt[p]>1).length,pct=x=>Math.round(x*100)+'%',
 ch=(c,p)=>p?(c>=p?'▲ ':'▼ ')+Math.abs(Math.round((c-p)/p*100))+'% vs previous period':'';
-return `<div class="chips" style="margin-top:6px">${[[7,'7 days'],[30,'30 days'],[90,'90 days'],[0,'All time']].map(x=>`<button class="chip ${kp==x[0]?'on':''}" onclick="kp=${x[0]};vRep()">${x[1]}</button>`).join('')}</div>
+return `<div class="chips" style="margin-top:6px">${[[7,'7 days'],[30,'30 days'],[90,'90 days'],[0,'All time']].map(x=>`<button class="chip ${kp==x[0]?'on':''}" onclick="kp=${x[0]};kpFrom='';kpTo='';vRep()">${x[1]}</button>`).join('')}<button class="chip ${kp===-1?'on':''}" onclick="kp=-1;vRep()">Custom range</button></div>${kp===-1?'<div class="card" style="margin-top:6px"><div class="row2"><div><label>From</label><input type="date" value="'+kpFrom+'" onchange="kpFrom=this.value;vRep()"></div><div><label>To</label><input type="date" value="'+kpTo+'" onchange="kpTo=this.value;vRep()"></div></div></div>':''}
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px">
 <div class="stat">Client return rate<b>${d?pct(cu.act?cu.ret/cu.act:0):pct(all.length?rp/all.length:0)}</b><div class="mut">${d?cu.ret+' of '+cu.act+' clients who ordered had ordered before':rp+' of '+all.length+' clients ordered more than once'}</div>${d?`<div class="mut">All-time repeat rate: ${pct(all.length?rp/all.length:0)} (${rp}/${all.length})</div>`:''}</div>
 <div class="stat">New clients<b>${d?cu.nw:all.length}</b><div class="mut">${d?(cu.nw/(d/7)).toFixed(1)+' per week • client base grew '+(cu.base?pct(cu.nw/cu.base):'n/a')+(pv?' (previous period: '+pv.nw+' new)':''):'total clients with orders'}</div></div>
@@ -291,7 +292,7 @@ function vRep3(){vRep1();$('#view h2').insertAdjacentHTML('afterend',kpiHtml())}
 render();
 </script>
 <script>
-function dl(){const b=new Blob([JSON.stringify({v:1,t:Date.now(),D})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(bx);a.download='rioes-backup-'+td()+'.json';document.body.appendChild(a);a.click();a.remove();try{localStorage.setItem('rbk',Date.now())}catch(e){}toast('Backup downloaded');if(V=='dash')render()}
+function dl(){const b=new Blob([JSON.stringify({v:1,t:Date.now(),D})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='rioes-backup-'+td()+'.json';document.body.appendChild(a);a.click();a.remove();try{localStorage.setItem('rbk',Date.now())}catch(e){}toast('Backup downloaded');if(V=='dash')render()}
 function rs(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result),d=j.D||j;if(!d.c||!d.o)throw 0;D=d;if(D.cfg){SV=D.cfg.sv||SV;PER=D.cfg.per||PER;WA={...WA,...D.cfg.wa}}save();toast('Backup restored');render()}catch(e){toast('That file is not a valid backup')}};r.readAsText(f)}
 function bkBanner(){let t=0;try{t=+localStorage.getItem('rbk')||0}catch(e){}if(!DBH&&D.o.length&&Date.now()-t>7*DAY)$('#view').insertAdjacentHTML('afterbegin','<div class="card" style="border-color:var(--sky)"><b>Back up your data</b><div class="mut">Last backup: '+(t?ld(t):'never')+'. Your data lives in this browser only, so a backup protects you if the phone is lost or cleared.</div><div class="row2"><button class="p" onclick="dl()">Download backup</button></div></div>')}
 function vSet2(){vSet1();$('#view').insertAdjacentHTML('beforeend','<div class="card"><b>Backup &amp; restore</b><div class="mut">Download a backup file regularly and keep a copy on Google Drive. Restoring replaces what is on this device.</div><div class="row2"><button class="p" onclick="dl()">Download backup</button></div><label>Restore from a backup file</label><input type="file" accept=".json,application/json" onchange="rs(this)"></div>')}
@@ -375,7 +376,7 @@ y+=18;x.fillStyle='#d3eaf7';x.fillRect(30,y,W-60,2);
 const L=(l,v,b)=>{y+=40;T(l,W-260,y,(b?'bold ':'')+'20px Arial','','right');T(v,W-44,y,(b?'bold ':'')+'20px Arial','','right')};
 L('Subtotal',u(sub));if(o.express)L('Express service',u(Math.round(o.gross-sub)));if(o.gd)L('Discount'+(o.gdl?' ('+o.gdl+')':''),'-'+u(o.gd));if(o.disc)L('Loyalty points','-'+u(o.disc));L('TOTAL',u(o.net),1);L('Paid',u(o.paid));L('Balance',u(o.net-o.paid),1);
 y+=70;T('Thank you for choosing Rioes Laundry!',W/2,y,'bold 22px Arial','#1e8fc9','center');T('Loyalty points: '+(c.pts||0),W/2,y+34,'18px Arial','#5b7a8c','center');
-cv.toBlob(bx=>{const f=new File([bx],tag(o)+'.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],text:'Receipt '+tag(o)+' from Rioes Laundry'}).catch(()=>{});else{const a=document.createElement('a');a.href=URL.createObjectURL(bx);a.download=tag(o)+'.png';document.body.appendChild(a);a.click();a.remove();toast('Receipt image saved. Attach it in the WhatsApp chat.')}},'image/png')}
+cv.toBlob(bx=>{const f=new File([bx],tag(o)+'.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],text:'Receipt '+tag(o)+' from Rioes Laundry'}).catch(()=>{});else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=tag(o)+'.png';document.body.appendChild(a);a.click();a.remove();toast('Receipt image saved. Attach it in the WhatsApp chat.')}},'image/png')}
 </script>
 <script>
 const EXv=()=>{const v=parseFloat(WA.ev);return isNaN(v)?(WA.et=='pct'?30:10000):v},EXF=g=>WA.et=='pct'?Math.round(g*EXv()/100):EXv(),EXL=()=>WA.et=='pct'?EXv()+'%':u(EXv());
@@ -494,7 +495,7 @@ if(!o){Object.assign(d,{status:adm?'approved':'pending',by:me_(),name:who()||me_
 putDoc('expenses',id,d);audit(o?'edit':'add','Expense '+d.cat,u(d.amt)+' – '+d.desc+(o?'':' ('+d.status+')'));ef=null;ee=null;ec=false;toast(o?'Expense updated':adm?'Expense saved':'Submitted for approval');vExp()}
 function expEdit(id){const x=EXS[id];ee=id;ec=false;ef={date:x.date,cat:x.cat,desc:x.desc,amt:String(x.amt),pm:x.pm||'Cash'};vExp();scrollTo(0,0)}
 function expDec(id,st,reason){if(st=='rejected'&&!(reason||'').trim())return toast('Please give a reason for rejecting');const x=Object.assign({},EXS[id],{status:st,reason:(reason||'').trim(),dby:me_(),dname:who()||me_(),dt:Date.now(),ndec:false});putDoc('expenses',id,x);audit('status','Expense '+x.cat,u(x.amt)+' '+st+(x.reason?': '+x.reason:''));rj='';toast('Expense '+st);vExp()}
-hook('tasks',(o,a)=>{const T=o.apply(null,a);if(OPSREADY){const t=td(),y=ld(Date.now()-864e5);if(!OPS[t])T.unshift(['📋 Log today’s operations','Washing loads and electricity reading not submitted yet. Tap to log.',null,'',null,"go('ops')"]);if(Object.keys(OPS).length&&!OPS[y])T.push(['📋 Yesterday’s log is missing',dmy(y)+' has no wash or electricity entry.',null,'',null,"go('ops')"]);
+hook('tasks',(o,a)=>{const T=o.apply(null,a);if(OPSREADY){const t=tdISO(),y=new Date(Date.now()-864e5).toISOString().slice(0,10);if(!OPS[t])T.unshift(['📋 Log today’s operations','Washing loads and electricity reading not submitted yet. Tap to log.',null,'',null,"go('ops')"]);if(Object.keys(OPS).length&&!OPS[y])T.push(['📋 Yesterday’s log is missing',dmy(y)+' has no wash or electricity entry.',null,'',null,"go('ops')"]);
 const p=Object.values(EXS).filter(x=>x.status=='pending').length;if(p&&isO())T.unshift(['💸 Expenses awaiting approval',p+' pending. Tap to review.',null,'',null,"go('exp')"])}return T});
 const _vs3=vSet;vSet=function(){_vs3();if(isO())$('#view').insertAdjacentHTML('beforeend',`<div class="card"><b>Expense categories</b><div class="mut">One per line. Staff pick from these when logging expenses.</div><textarea rows="8" onchange="WA.ecat=this.value.split('\\n').map(s=>s.trim()).filter(Boolean).join('|');cs()" style="margin-top:6px">${esc(ECAT().join('\n'))}</textarea></div>`)};
 initOps();render();
@@ -669,7 +670,7 @@ function vSubDetail(){
         '<button class="g" onclick="subTab=\'billing\';vSubDetail()">Record payment</button>'+
         (st==='Active'?'<button class="g" onclick="doPause()">Pause</button>':'')+
         (st==='Paused'?'<button class="p" onclick="doResume()">Resume</button>':'')+
-        (st!=='Cancelled'&&st!=='Expired'?'<button class="g" onclick="doRenew()">Renew</button><button class="g" onclick="doCancel()">Cancel</button>':'')+
+        (st!=='Cancelled'&&st!=='Expired'?'<button class="g" onclick="doRenew()">Renew</button><button class="g" onclick="doCancel()">Cancel</button>':'')+(isO()?'<button class="g" style="color:#e5484d" onclick="doDelSub()">Delete</button>':'')+
         '</div></div>':'');
   }
   if(subTab==='visits'){
@@ -752,6 +753,7 @@ function cancelPay(i){if(!isO())return;var sub=SUBS[subDet],p=sub.payments[i];if
 function doPause(){var sub=SUBS[subDet];sub.status='Paused';subLog(sub,'Paused','');putSub(sub);audit('edit','Sub '+sub.id,'paused');vSubDetail()}
 function doResume(){var sub=SUBS[subDet];sub.status='Active';subLog(sub,'Resumed','');putSub(sub);vSubDetail()}
 function doRenew(){if(!isO())return;var sub=SUBS[subDet];var ed=new Date(sub.endDate+'T00:00:00');ed.setMonth(ed.getMonth()+sub.months);sub.endDate=ed.toISOString().slice(0,10);sub.status='Active';subLog(sub,'Renewed','New end: '+sub.endDate);putSub(sub);audit('edit','Sub '+sub.id,'renewed');toast('Renewed to '+sub.endDate);vSubDetail()}
+function doDelSub(){if(!isO())return;if(!confirm('Delete permanently?'))return;var id=subDet;delete SUBS[id];try{if(typeof firebase!=='undefined'&&firebase.apps.length)firebase.firestore().doc('subs/'+id).delete()}catch(e){}subDet=null;render();toast('Deleted')}
 function doCancel(){if(!isO())return;if(!confirm('Cancel this subscription?'))return;var sub=SUBS[subDet];sub.status='Cancelled';subLog(sub,'Cancelled','');putSub(sub);audit('edit','Sub '+sub.id,'cancelled');vSubDetail()}
 
 /* Plan settings in Settings tab */
@@ -1924,3 +1926,71 @@ vNew=function(){
 };
 </script>
 </body></html>
+<script>
+/* Final patch: clientPDF, nudge grouping, tasks nudges */
+
+/* Client PDF export */
+function clientPDF(p){
+  var c=D.c[p]||{};
+  var ords=D.o.filter(function(o){return o.ph===p}).sort(function(a,b){return b.t-a.t});
+  var spent=ords.reduce(function(a,o){return a+o.net},0);
+  var unpaid=ords.reduce(function(a,o){return a+bal(o)},0);
+  var rows=ords.map(function(o){
+    var b=bal(o);
+    return '<tr><td>RL'+o.id+'</td><td>'+ld(o.t)+'</td>'
+      +'<td>'+(o.items||[]).map(function(i){return i.q+String.fromCharCode(215)+esc(i.n)}).join(', ')+'</td>'
+      +'<td>'+o.st+'</td>'
+      +'<td align="right">'+u(o.net)+'</td>'
+      +'<td align="right" style="color:'+(b?'#c00':'#1a9d6b')+'">'+u(b)+'</td>'
+      +'</tr>';
+  }).join('');
+  var w=window.open('','_blank');
+  if(!w)return toast('Allow popups to export PDF');
+  w.document.open();
+  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8">'
+    +'<style>body{font:13px Arial;padding:20px}h1{color:#1e8fc9}'
+    +'table{width:100%;border-collapse:collapse;margin-top:12px}'
+    +'th{background:#e3f4fd;padding:7px;text-align:left}'
+    +'td{padding:6px 8px;border-bottom:1px solid #eee}'
+    +'.bx{display:inline-block;background:#f3faff;border:1px solid #d3eaf7;border-radius:8px;padding:8px 14px;margin:4px}'
+    +'@media print{.nobp{display:none}}</style>'
+    +'<title>Statement - '+esc(c.name||p)+'</title></head><body>'
+    +'<h1>Rioes Laundry &amp; Dry Cleaning</h1>'
+    +'<p style="color:#888;margin-bottom:12px">Client Statement</p>'
+    +'<div class="bx"><b>'+esc(c.name||p)+'</b></div>'
+    +'<div class="bx">+'+p+'</div>'
+    +(c.addr?'<div class="bx">'+esc(c.addr)+'</div>':'')
+    +'<br style="margin:8px">'
+    +'<div class="bx">Orders: <b>'+ords.length+'</b></div>'
+    +'<div class="bx">Total billed: <b>'+u(spent)+'</b></div>'
+    +'<div class="bx" style="color:'+(unpaid?'#c00':'#1a9d6b')+'">Outstanding: <b>'+u(unpaid)+'</b></div>'
+    +'<div class="bx">Loyalty pts: <b>'+(c.pts||0)+'</b></div>'
+    +'<table><tr><th>Order</th><th>Date</th><th>Items</th><th>Status</th>'
+    +'<th align="right">Total</th><th align="right">Balance</th></tr>'
+    +rows+'</table>'
+    +'<p style="margin-top:16px;color:#888;font-size:11px">Generated '+ld(Date.now())+' - Rioes Laundry, Kampala</p>'
+    +'<div class="nobp" style="margin-top:16px"><button onclick="window.print()" style="background:#1e8fc9;color:#fff;border:none;border-radius:8px;padding:10px 20px;font:600 14px Arial;cursor:pointer">Print / Save PDF</button></div>'
+    +'</body></html>');
+  w.document.close();
+}
+
+/* Patch vClientDetail to show PDF export button */
+var _vcdOrig=vClientDetail;
+vClientDetail=function(p){
+  _vcdOrig(p);
+  var view=$('#view');if(!view)return;
+  var btns=view.querySelectorAll('.row2 button');
+  for(var i=0;i<btns.length;i++){
+    if(btns[i].textContent.includes('Edit client')){
+      var pdfBtn=document.createElement('button');
+      pdfBtn.className='g';
+      pdfBtn.textContent='Export PDF';
+      pdfBtn.onclick=(function(ph){return function(){clientPDF(ph)}})(p);
+      btns[i].parentNode.appendChild(pdfBtn);
+      break;
+    }
+  }
+};
+
+/* Nudge grouping: already built into tk source */
+</script>
