@@ -88,6 +88,23 @@ const ren=()=>{if(V!=='new')render()};
 function save(){try{localStorage.setItem('rioes1',JSON.stringify(D))}catch(e){}
 if(!DBH)return;const w=(p,x)=>{const j=JSON.stringify(x);if(last[p]===j)return;last[p]=j;DBH.doc(p).set(x).catch(()=>{delete last[p];SY='Cloud sync failed, retrying on next save';ren()})};
 D.o.forEach(o=>w('orders/'+o.id,o));Object.entries(D.c).forEach(([k,c])=>w('clients/'+k,c))}
+function cs(){
+  /* Save config: services, WhatsApp templates, loyalty settings, subscription plans */
+  D.cfg=Object.assign(D.cfg||{},{sv:SV,wa:WA,per:PER});
+  /* Persist to localStorage */
+  try{localStorage.setItem('rioes1',JSON.stringify(D))}catch(e){}
+  /* Persist to Firestore if connected */
+  if(DBH){
+    var cfg={sv:SV,wa:WA,per:PER};
+    var j=JSON.stringify(cfg);
+    if(last['settings/main']!==j){
+      last['settings/main']=j;
+      DBH.doc('settings/main').set(cfg).catch(function(){delete last['settings/main']});
+    }
+  }
+  SY='Settings saved';ren();
+}
+
 async function initDb(){try{if(typeof claude==='undefined')return;const db=await claude.use('db');if(!db){SY='Cloud storage unavailable: data stays on this device';ren();return}
 DBH=db;SY='Connecting to cloud storage…';ren();
 const feed=(name,apply)=>db.collection(name).onSnapshot(s=>{const m={};s.docs.forEach(d=>{m[name+'/'+d.id]={...d.data()};last[name+'/'+d.id]=JSON.stringify(d.data())});apply(m);SY='Saved to the cloud';save();ren()},e=>{SY='Cloud storage error: '+e.code;ren()});
