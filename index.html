@@ -1,12 +1,4 @@
-<!function p6Run(){
-  var v=P6.presetV||'30';
-  if(v!=='custom'&&typeof p6PresetRange==='function'){
-    var r=p6PresetRange(v);
-    if(r){P6.customA=r.a;P6.customB=r.b;P6.cmpFrom=r.fStr;P6.cmpTo=r.tStr;}
-  }
-  vRep();
-}
-DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Rioes Laundry</title>
@@ -67,10 +59,10 @@ const db={collection:n=>({onSnapshot:(cb,eb)=>fs.collection(n).onSnapshot(s=>cb(
 let res;const ready=new Promise(r=>res=r);window.claude={use:()=>ready};
 document.body.insertAdjacentHTML('beforeend','<div id="lg" style="position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px"><div class="card" style="width:100%;max-width:360px"><h2 style="color:var(--sky2)">Rioes Laundry</h2><div class="mut">Sign in with the account your manager created for you.</div><label>Email</label><input id="le" type="email" autocomplete="username"><label>Password</label><input id="lp" type="password" autocomplete="current-password"><div id="lr" style="color:#e5484d;min-height:20px;margin-top:6px"></div><button class="p big" id="lb">Sign in</button><div style="text-align:center;margin-top:14px"><a href="#" id="lf" style="color:var(--sky2)">Forgot password?</a></div></div></div><button id="so" class="g" style="display:none;position:fixed;right:58px;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:6;padding:4px 10px">Sign out</button>');
 const q1=s=>document.querySelector(s);
-const go=()=>{q1('#lr').style.color='#e5484d';q1('#lr').textContent='';au.signInWithEmailAndPassword(q1('#le').value.trim(),q1('#lp').value).catch(()=>q1('#lr').textContent='Could not sign in. Check the email and password.')};
-q1('#lb').onclick=go;
+const signIn=()=>{q1('#lr').style.color='#e5484d';q1('#lr').textContent='';au.signInWithEmailAndPassword(q1('#le').value.trim(),q1('#lp').value).catch(()=>q1('#lr').textContent='Could not sign in. Check the email and password.')};
+q1('#lb').onclick=signIn;
 q1('#lf').onclick=ev=>{ev.preventDefault();const r=q1('#lr'),m=q1('#le').value.trim();r.style.color='#e5484d';if(!m){r.textContent='Type your email above first, then tap Forgot password.';return}
-au.sendPasswordResetEmail(m).then(()=>{r.style.color='#1a9d6b';r.textContent='If that email has an account, a reset link is on its way. Check your spam folder too.'}).catch(e=>{r.textContent=e.code=='auth/invalid-email'?'That email does not look right.':e.code=='auth/too-many-requests'?'Too many tries. Please wait a few minutes.':'Could not send the reset email. Try again.'})};q1('#lp').onkeydown=e=>{if(e.key=='Enter')go()};
+au.sendPasswordResetEmail(m).then(()=>{r.style.color='#1a9d6b';r.textContent='If that email has an account, a reset link is on its way. Check your spam folder too.'}).catch(e=>{r.textContent=e.code=='auth/invalid-email'?'That email does not look right.':e.code=='auth/too-many-requests'?'Too many tries. Please wait a few minutes.':'Could not send the reset email. Try again.'})};q1('#lp').onkeydown=e=>{if(e.key=='Enter')signIn()};
 q1('#so').onclick=()=>au.signOut().then(()=>location.reload());
 au.onAuthStateChanged(u=>{q1('#lg').style.display=u?'none':'flex';q1('#so').style.display=u?'block':'none';window.ME=u?u.email:null;window.DN=u?u.displayName:null;if(u){fs.doc('users/'+u.email.toLowerCase()).get().then(d=>{window.ROLE=d.exists?d.data().role:null;window.UNAME=d.exists?d.data().name:null}).catch(()=>{window.ROLE=null}).then(()=>res(db))}});
 })();
@@ -389,19 +381,33 @@ function vOrders(){vOrders0();clk()}
 function vRep(){vRep3();const g=document.querySelector('#view .grid'),a=kp?Date.now()-kp*DAY:0,b=Date.now()+1;if(g)g.insertAdjacentHTML('beforebegin',`<div class="card"><b>Revenue vs cash (${kp?'last '+kp+' days':'all time'})</b><div class="lines"><div><span>Revenue earned (billed on orders)</span><span>${u(revE(a,b))}</span></div><div><span>Cash collected (money received)</span><span>${u(cashIn(a,b))}</span></div><div><span>Still owed by clients (all time)</span><span>${u(D.o.reduce((s,o)=>s+o.net-o.paid,0))}</span></div><div><span>Client credit held (unearned revenue)</span><span>${u(Object.values(D.c).reduce((s,c)=>s+(c.credit||0),0))}</span></div></div></div>`)}
 const R1=render;render=function(){R1();if(V=='dash'){const g=document.querySelector('#view .grid');if(g){const a=sod(),b=a+864e5,f=g.firstElementChild;g.style.gridTemplateColumns='repeat(auto-fit,minmax(140px,1fr))';f.innerHTML='Cash collected today<b>'+u(cashIn(a,b))+'</b>';f.insertAdjacentHTML('beforebegin','<div class="stat">Revenue earned today<b>'+u(revE(a,b))+'</b></div>')}clk()}};
 setInterval(tick,1000);
-function rcpt(id){const o=D.o.find(x=>x.id==id),c=D.c[o.ph]||{},W=760,sub=o.items.reduce((a,i)=>a+i.p*i.q,0),n=4+(o.express?1:0)+(o.gd?1:0)+(o.disc?1:0),H=460+o.items.length*44+n*40,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
-const T=(t,px,py,f,col,al)=>{x.font=f||'20px Arial';x.fillStyle=col||'#0b2a3c';x.textAlign=al||'left';x.fillText(t,px,py)};
-x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#f8fcff';x.fillRect(0,0,W,130);x.fillStyle='#38b6f0';x.fillRect(0,0,W,120);x.fillStyle='#fff';x.font='bold 30px Arial';x.textAlign='left';x.fillText('Rioes Laundry',24,56);x.font='18px Arial';x.fillStyle='#e6f4fd';x.fillText('& Dry Cleaning  •  Kampala  •  RECEIPT',24,90);T('Rioes Laundry & Dry Cleaning',160,54,'bold 28px Arial','#1e8fc9');T('Kampala  •  RECEIPT',160,88,'18px Arial','#38b6f0');x.fillStyle='#38b6f0';x.fillRect(0,124,W,6);
-let y=170;T('Receipt no: '+tag(o),40,y,'bold 22px Arial');T('Date: '+ld(o.t),W-40,y,'22px Arial','#0b2a3c','right');
-y+=36;T('Client: '+(c.name||o.ph),40,y);T('Phone: +'+o.ph,W-40,y,'20px Arial','#5b7a8c','right');
-y+=36;T((o.mode=='Delivery'?'Delivery: ':'Pickup: ')+(o.exp||'to be confirmed'),40,y,'20px Arial','#5b7a8c');
-y+=44;x.fillStyle='#e3f4fd';x.fillRect(30,y-26,W-60,38);const B='bold 18px Arial';T('Item',44,y,B);T('Unit price',390,y,B,'','right');T('Qty',470,y,B,'','right');T('Line total',W-44,y,B,'','right');
-o.items.forEach(i=>{y+=44;T(String(i.n).slice(0,26),44,y,'19px Arial');T(Math.round(i.p).toLocaleString(),390,y,'19px Arial','','right');T(String(i.q),470,y,'19px Arial','','right');T(Math.round(i.p*i.q).toLocaleString(),W-44,y,'19px Arial','','right')});
-y+=18;x.fillStyle='#d3eaf7';x.fillRect(30,y,W-60,2);
-const L=(l,v,b)=>{y+=40;T(l,W-260,y,(b?'bold ':'')+'20px Arial','','right');T(v,W-44,y,(b?'bold ':'')+'20px Arial','','right')};
-L('Subtotal',u(sub));if(o.express)L('Express service',u(Math.round(o.gross-sub)));if(o.gd)L('Discount'+(o.gdl?' ('+o.gdl+')':''),'-'+u(o.gd));if(o.disc)L('Loyalty points','-'+u(o.disc));L('TOTAL',u(o.net),1);L('Paid',u(o.paid));L('Balance',u(o.net-o.paid),1);
-y+=70;T('Thank you for choosing Rioes Laundry!',W/2,y,'bold 22px Arial','#1e8fc9','center');T('Loyalty points: '+(c.pts||0),W/2,y+34,'18px Arial','#5b7a8c','center');
-cv.toBlob(bx=>{const f=new File([bx],tag(o)+'.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],text:'Receipt '+tag(o)+' from Rioes Laundry'}).catch(()=>{});else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=tag(o)+'.png';document.body.appendChild(a);a.click();a.remove();toast('Receipt image saved. Attach it in the WhatsApp chat.')}},'image/png')}
+function rcpt(id){
+  const o=D.o.find(x=>x.id==id);if(!o)return toast('Order not found');
+  const c=D.c[ph(o.ph)]||{},W=820,pad=42,items=o.items||[],sub=items.reduce((a,i)=>a+(+i.p||0)*(+i.q||0),0);
+  const H=790+items.length*48+(o.express?32:0)+(o.gd?32:0)+(o.disc?32:0),cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  const x=cv.getContext('2d'),navy='#14263f',blue='#1677d2',cyan='#43c4e8',muted='#64748b',line='#e4eaf2',green='#13845d',red='#d92d3a';
+  function text(t,px,py,font,color,align){x.font=font||'16px Arial';x.fillStyle=color||navy;x.textAlign=align||'left';x.fillText(String(t),px,py);}
+  function rr(px,py,w,h,r,color){x.fillStyle=color;x.beginPath();x.moveTo(px+r,py);x.arcTo(px+w,py,px+w,py+h,r);x.arcTo(px+w,py+h,px,py+h,r);x.arcTo(px,py+h,px,py,r);x.arcTo(px,py,px+w,py,r);x.closePath();x.fill();}
+  function rule(py){x.strokeStyle=line;x.lineWidth=1;x.beginPath();x.moveTo(pad,py);x.lineTo(W-pad,py);x.stroke();}
+  x.fillStyle='#f4f7fb';x.fillRect(0,0,W,H);rr(18,18,W-36,H-36,22,'#ffffff');
+  const grad=x.createLinearGradient(40,18,W-40,166);grad.addColorStop(0,navy);grad.addColorStop(1,'#203f62');rr(40,18,W-80,148,18,navy);x.fillStyle=grad;x.fillRect(40,18,W-80,148);
+  rr(64,42,58,58,15,cyan);text('R',93,81,'bold 34px Arial',navy,'center');
+  text('RIOES LAUNDRY',140,61,'bold 25px Arial','#ffffff');text('& DRY CLEANING',140,87,'bold 13px Arial','#b8d8f1');text('KAMPALA, UGANDA',140,117,'13px Arial','#d6e5f3');
+  text('IMAGE RECEIPT',W-64,58,'bold 12px Arial','#9ee7f8','right');rr(W-214,79,150,38,10,'#2b4b6b');text('RL'+o.id,W-139,103,'bold 18px Arial','#ffffff','center');
+  text('PAYMENT RECEIPT',pad,208,'bold 12px Arial',blue);text('Order summary',pad,237,'bold 23px Arial',navy);text('Issued '+ld(o.t),W-pad,235,'14px Arial',muted,'right');
+  rr(pad,258,W-2*pad,84,14,'#f5f8fc');text('CLIENT',pad+18,282,'bold 10px Arial',muted);text((c.name||o.ph).slice(0,34),pad+18,307,'bold 17px Arial',navy);
+  text('CONTACT',W/2+20,282,'bold 10px Arial',muted);text('+'+o.ph,W/2+20,307,'bold 16px Arial',navy);text(o.mode==='Delivery'?'DELIVERY':'PICKUP',W-pad-18,282,'bold 10px Arial',muted,'right');text((o.exp||'As arranged').slice(0,24),W-pad-18,307,'14px Arial',navy,'right');
+  let y=382;rr(pad,y-25,W-2*pad,38,8,'#eaf2fb');text('ITEM / SERVICE',pad+14,y,'bold 11px Arial',navy);text('PRICE',W-286,y,'bold 11px Arial',navy,'right');text('QTY',W-202,y,'bold 11px Arial',navy,'right');text('AMOUNT',W-pad-14,y,'bold 11px Arial',navy,'right');
+  items.forEach(function(i,idx){y+=43;if(idx%2===1){x.fillStyle='#fbfcfe';x.fillRect(pad,y-24,W-2*pad,38);}text(String(i.n).slice(0,34),pad+14,y,'14px Arial',navy);text(u(i.p),W-286,y,'14px Arial',muted,'right');text(i.q,W-202,y,'14px Arial',muted,'right');text(u(i.p*i.q),W-pad-14,y,'bold 14px Arial',navy,'right');});
+  y+=22;rule(y);y+=28;
+  function total(label,value,color,bold){text(label,W-290,y,(bold?'bold ':'')+'14px Arial',color||muted);text(value,W-pad-14,y,(bold?'bold ':'')+'14px Arial',color||navy,'right');y+=29;}
+  total('Subtotal',u(sub));if(o.express)total('Express service',u(Math.max(0,o.gross-sub)));if(o.gd)total('Discount','−'+u(o.gd),green);if(o.disc)total('Loyalty points','−'+u(o.disc),green);
+  y+=2;rr(W-330,y-18,266,46,10,'#edf5ff');text('TOTAL',W-312,y+10,'bold 14px Arial',navy);text(u(o.net),W-pad-14,y+10,'bold 21px Arial',blue,'right');y+=62;
+  const paid=Math.max(0,+o.paid||0),due=Math.max(0,(+o.net||0)-paid);total('Paid',u(paid),green,true);total('Balance due',u(due),due?red:green,true);
+  y+=10;rule(y);y+=32;text('Thank you for trusting Rioes with your laundry.',W/2,y,'bold 16px Arial',navy,'center');text('Carefully cleaned. Professionally handled.',W/2,y+24,'13px Arial',muted,'center');text('Loyalty points balance: '+(c.pts||0),W/2,y+50,'bold 13px Arial',blue,'center');text('Please keep this receipt for your records.',W/2,H-54,'11px Arial',muted,'center');
+  cv.toBlob(function(blob){if(!blob)return toast('Could not create receipt image');const file=new File([blob],'Rioes-RL'+o.id+'.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:'Rioes Laundry receipt',text:'Receipt RL'+o.id+' from Rioes Laundry'}).catch(function(){downloadReceipt(blob,o.id);});}else downloadReceipt(blob,o.id);},'image/png');
+}
+function downloadReceipt(blob,id){const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download='Rioes-RL'+id+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},1000);toast('Receipt image saved. Attach it to the client message.');}
 </script>
 <script>
 const EXv=()=>{const v=parseFloat(WA.ev);return isNaN(v)?(WA.et=='pct'?30:10000):v},EXF=g=>WA.et=='pct'?Math.round(g*EXv()/100):EXv(),EXL=()=>WA.et=='pct'?EXv()+'%':u(EXv());
@@ -459,7 +465,7 @@ function ncf(){const p=ph(draft.ph),c=D.c[p],box=$('#nc'),cr=$('#cr');if(!box)re
 if(p.length>=10&&!c)box.innerHTML=`<div style="margin:10px 0 2px;color:var(--sky2)"><b>New client</b> – add a few details</div><label>Location / address</label><input value="${esc(draft.nc.addr||'')}" oninput="draft.nc.addr=this.value"><label>Room number (optional)</label><input value="${esc(draft.nc.room||'')}" oninput="draft.nc.room=this.value"><label>Birthday</label><input type="date" value="${esc(draft.nc.bday||'')}" onchange="draft.nc.bday=this.value"><label>Gender</label><select onchange="draft.nc.gen=this.value">${['','Female','Male','Other'].map(g=>`<option ${draft.nc.gen==g?'selected':''}>${g}</option>`).join('')}</select>`;else box.innerHTML='';
 if(cr)cr.innerHTML=c&&c.credit>0?`<label class="ck"><input type="checkbox" ${draft.useCr?'checked':''} onchange="draft.useCr=this.checked;calc()"> Use account credit (${u(c.credit)} available)</label>`:''}
 hook('lk',(o,a)=>{const r=o.apply(null,a);ncf();return r});
-hook('calc',(o,a)=>{const r=o.apply(null,a),c=D.c[ph(draft.ph)],cred=draft.useCr&&c?Math.min(c.credit||0,r.net):0;r.cred=cred;const e=$('#sum');if(e){if(cred)e.insertAdjacentHTML('beforeend',`<div><span>Account credit applied</span><span>−${u(cred)}</span></div><div><b>Still to pay</b><b>${u(r.net-cred)}</b></div>`);const x=(+draft.paid||0)-(r.net-cred);if(x>0)e.insertAdjacentHTML('beforeend',`<div class="mut"><span>Extra paid, kept as client credit</span><span>${u(x)}</span></div>`)}return r});
+hook('calc',(o,a)=>{const r=o.apply(null,a),c=D.c[ph(draft.ph)],cred=draft.useCr&&c?Math.min(c.credit||0,r.net):0;r.cred=cred;const e=$('#sum');if(e){if(cred)e.insertAdjacentHTML('beforeend',`<div><span>Account credit applied</span><span>−${u(cred)}</span></div>`);const stillAfterCredit=Math.max(0,r.net-cred),paidNow=Math.min(Math.max(0,+draft.paid||0),stillAfterCredit),dueAfterPayment=Math.max(0,stillAfterCredit-(+draft.paid||0)),x=(+draft.paid||0)-stillAfterCredit;if(paidNow>0)e.insertAdjacentHTML('beforeend',`<div style="color:#14845d;font-weight:700"><span>Paid now</span><span>${u(paidNow)}</span></div>`);if(dueAfterPayment>0)e.insertAdjacentHTML('beforeend',`<div style="color:#d92d3a;font-weight:800"><span>Balance due</span><span>${u(dueAfterPayment)}</span></div>`);if(x>0)e.insertAdjacentHTML('beforeend',`<div class="mut" style="color:#14845d"><span>Extra paid, kept as client credit</span><span>${u(x)}</span></div>`)}return r});
 function ptc(v){const d=$('#ptd');if(v=='c'){d.style.display='block';d.focus()}else{d.style.display='none';draft.terms=+v}}
 hook('nx',(o,a)=>{const r=o.apply(null,a),sv=$('#sv');
 if(sv&&$('#pr')){sv.innerHTML=SV.map((s,i)=>[s,i]).sort((a,b)=>a[0][0].localeCompare(b[0][0])).map(([s,i])=>`<option value="${i}">${esc(s[0])} – ${u(s[1])}</option>`).join('');$('#pr').value=SV[sv.value][1];
@@ -1247,7 +1253,7 @@ function vClientDetail(p){
     (totalUnpaid?'<div><span style="color:#e5484d">Total unpaid balance</span><b style="color:#e5484d">'+u(totalUnpaid)+'</b></div>':'')+
     (c.sub?'<div><span>Subscription</span><span>'+esc(c.sub.plan||'Active')+'  •  '+c.sub.left+' visits left'+(c.sub.exp?' • expires '+c.sub.exp:'')+'</span></div>':'')+
     '</div>'+
-    '<div class="row2"><button class="p" onclick="cf=cfEmpty();cf.ph=\''+p+'\';cf.name=\''+esc(c.name||'')+'\';cf.addr=\''+(c.addr||'')+'\';cf.room=\''+(c.room||'')+'\';cf.bday=\''+(c.bday||'')+'\';cf.gen=\''+(c.gen||'')+'\';cf.pts=\''+(c.pts||0)+'\';cf.edit=true;cliDet=null;go(\'cust\')">Edit client</button></div>'+
+    '<div class="row2"><button class="p" onclick="editC(\''+p+'\')">Edit client</button></div>'+
     '</div>'+
     '<h2 style="margin-top:14px">Order history ('+orders.length+')</h2>'+
     orders.map(function(o){
@@ -1762,7 +1768,7 @@ vClientDetail=function(p){
   function money(v){return u(Math.round(+v||0))}
   function readStore(k){try{return JSON.parse(localStorage.getItem(k)||'{}')}catch(e){return {}}}
   function writeStore(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-  function htmlSafe(v){return esc(String(v==null?'':v))}
+  function esc(v){return esc(String(v==null?'':v))}
   function dateLabel(ts){return new Date(ts).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}
   function orderLabel(o){return 'RL'+o.id+' · '+(nm(o.ph)||o.ph)}
   function countOrdersFor(p){return D.o.filter(function(o){return o.ph===p})}
@@ -1822,7 +1828,7 @@ vClientDetail=function(p){
   var orderPayFilter='all',orderSort='newest',orderPage=0,orderPageSize=20;
   vOrders=function(){
     $('#view').innerHTML='<h2>Orders</h2>'+
-      '<input id="orderSearch" placeholder="Search client, phone or order number" value="'+htmlSafe(q)+'" oninput="q=this.value;orderPage=0;ol()" style="margin-bottom:10px">'+
+      '<input id="orderSearch" placeholder="Search client, phone or order number" value="'+esc(q)+'" oninput="q=this.value;orderPage=0;ol()" style="margin-bottom:10px">'+
       '<div class="card" style="padding:12px"><label>Order stage</label><select id="orderStage" onchange="f=this.value;orderPage=0;ol()" style="width:100%">'+
       ['All'].concat(S).map(function(x){return '<option value="'+x+'"'+(f===x?' selected':'')+'>'+x+'</option>';}).join('')+
       '</select><label>Payment status</label><select onchange="orderPayFilter=this.value;orderPage=0;ol()" style="width:100%">'+
@@ -1887,8 +1893,8 @@ vClientDetail=function(p){
     return h;
   };
 
-  /* Clients: sortable, paginated list. Existing client detail and edit forms remain. */
-  var clientPage=0,clientPageSize=20,clientSort='name';
+  /* Clients: reliable sorting and progressive loading without fragile page navigation. */
+  var clientVisible=10,clientBatch=10,clientSort='name';
   var _rioVcust=vCust;
   vCust=function(){
     _rioVcust();
@@ -1896,7 +1902,7 @@ vClientDetail=function(p){
     var list=$('#cl');if(!list)return;
     var ctr=$('#clientControls');
     if(!ctr){
-      list.insertAdjacentHTML('beforebegin','<div id="clientControls" class="card" style="padding:12px"><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px"><div><label>Sort clients</label><select id="clientSort" onchange="clientSort=this.value;clientPage=0;cl()" style="width:100%"><option value="name">Name A–Z</option><option value="name_desc">Name Z–A</option><option value="newest">Newest client</option><option value="recent">Most recently ordered</option><option value="orders">Most orders</option><option value="spent">Highest spend</option><option value="unpaid">Largest unpaid balance</option></select></div><div><label>Clients per page</label><select onchange="clientPageSize=+this.value;clientPage=0;cl()" style="width:100%"><option value="10">10</option><option value="20" selected>20</option><option value="50">50</option></select></div></div><div id="clientSummary" class="mut" style="margin-top:8px"></div></div>');
+      list.insertAdjacentHTML('beforebegin','<div id="clientControls" class="card" style="padding:12px"><div><label>Sort clients</label><select id="clientSort" onchange="clientSort=this.value;clientVisible=10;cl()" style="width:100%"><option value="name">Name A–Z</option><option value="name_desc">Name Z–A</option><option value="newest">Newest client</option><option value="recent">Most recently ordered</option><option value="orders">Most orders</option><option value="spent">Highest spend</option><option value="unpaid">Largest unpaid balance</option></select></div><div id="clientSummary" class="mut" style="margin-top:8px"></div></div>');
       ctr=$('#clientControls');
     }
     var ss=$('#clientSort');if(ss)ss.value=clientSort;
@@ -1904,44 +1910,45 @@ vClientDetail=function(p){
   };
   cl=function(){
     var host=$('#cl');if(!host)return;
-    var term=(q||'').toLowerCase(),now=Date.now();
-    var arr=Object.entries(D.c).filter(function(pair){
-      var p=pair[0],c=pair[1];
+    var term=String(q||'').toLowerCase(),now=Date.now();
+    var arr=Object.entries(D.c||{}).filter(function(pair){
+      var p=pair[0],c=pair[1]||{};
       if(term&&!(String(c.name||'')+' '+p).toLowerCase().includes(term))return false;
       if(seg){var lo=lastOrd(p);if(!lo||now-lo<seg*DAY)return false;}
       return true;
     });
     function metrics(p,c){
       var orders=countOrdersFor(p),unpaid=orders.reduce(function(a,o){return a+Math.max(0,bal(o))},0);
-      var ts=orders.map(function(o){return o.t});
+      var ts=orders.map(function(o){return +o.t||0});
       return {orders:orders.length,last:ts.length?Math.max.apply(null,ts):0,first:ts.length?Math.min.apply(null,ts):0,unpaid:unpaid,spent:orders.reduce(function(a,o){return a+(+o.net||0)},0)};
     }
     arr.sort(function(a,b){
-      var A=metrics(a[0],a[1]),B=metrics(b[0],b[1]);
-      if(clientSort==='name_desc')return String(b[1].name||'').localeCompare(String(a[1].name||''));
-      if(clientSort==='newest')return B.first-A.first;
-      if(clientSort==='recent')return B.last-A.last;
-      if(clientSort==='orders')return B.orders-A.orders;
-      if(clientSort==='spent')return B.spent-A.spent;
-      if(clientSort==='unpaid')return B.unpaid-A.unpaid;
-      return String(a[1].name||'').localeCompare(String(b[1].name||''));
+      var A=metrics(a[0],a[1]),B=metrics(b[0],b[1]),cmp=0;
+      if(clientSort==='name_desc')cmp=String(b[1].name||'').localeCompare(String(a[1].name||''));
+      else if(clientSort==='newest')cmp=B.first-A.first;
+      else if(clientSort==='recent')cmp=B.last-A.last;
+      else if(clientSort==='orders')cmp=B.orders-A.orders;
+      else if(clientSort==='spent')cmp=B.spent-A.spent;
+      else if(clientSort==='unpaid')cmp=B.unpaid-A.unpaid;
+      else cmp=String(a[1].name||'').localeCompare(String(b[1].name||''));
+      return cmp||String(a[1].name||'').localeCompare(String(b[1].name||''));
     });
-    var total=arr.length,pages=Math.max(1,Math.ceil(total/clientPageSize));
-    clientPage=Math.min(clientPage,pages-1);
-    var shown=arr.slice(clientPage*clientPageSize,(clientPage+1)*clientPageSize);
+    var total=arr.length,shown=arr.slice(0,clientVisible);
     host.innerHTML=shown.map(function(pair){
-      var p=pair[0],c=pair[1],m=metrics(p,c);
-      return '<div class="card"><div class="row"><b style="cursor:pointer;color:var(--sky2)" onclick="cliDet=\''+p+'\';render()">'+htmlSafe(c.name||'Unnamed client')+'</b><span class="tag">'+m.orders+' orders</span></div>'+
-        '<div class="mut">+'+htmlSafe(p)+' · Last order: '+(m.last?dateLabel(m.last):'Never')+'</div>'+
+      var p=pair[0],c=pair[1]||{},m=metrics(p,c);
+      return '<div class="card"><div class="row"><b style="cursor:pointer;color:var(--sky2)" onclick="cliDet=\''+p+'\';render()">'+esc(c.name||'Unnamed client')+'</b><span class="tag">'+m.orders+' orders</span></div>'+
+        '<div class="mut">+'+esc(p)+' · Last order: '+(m.last?dateLabel(m.last):'Never')+'</div>'+
         '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-top:8px"><div class="stat">Total spent<b>'+money(m.spent)+'</b></div><div class="stat">Loyalty points<b>'+(+c.pts||0)+'</b></div><div class="stat">Balance due<b style="color:'+(m.unpaid?'#e5484d':'var(--ok)')+'">'+money(m.unpaid)+'</b></div></div>'+
         '<div class="row2"><a class="g" href="'+wl(p,'Hello '+String(c.name||'').replace(/'/g,'')+', you have '+(+c.pts||0)+' loyalty points at Rioes Laundry. Bring your next load and redeem them!')+'" target="_blank" rel="noopener">Points reminder</a>'+
         (isO()?'<button class="g" onclick="editC(\''+p+'\')">Edit</button><button class="g" onclick="delC(\''+p+'\')">'+(rm===p?'Tap again to remove':'Remove client')+'</button>':'')+
         '</div></div>';
     }).join('')||'<div class="card mut">No clients match this search or filter.</div>';
     var summary=$('#clientSummary');
-    if(summary)summary.textContent=total?'Showing '+(clientPage*clientPageSize+1)+'–'+Math.min((clientPage+1)*clientPageSize,total)+' of '+total+' clients':'0 clients';
+    if(summary)summary.textContent=total?'Showing '+shown.length+' of '+total+' clients':'0 clients';
     var old=$('#clientPages');if(old)old.remove();
-    host.insertAdjacentHTML('afterend','<div id="clientPages" class="row2"><button class="g" '+(clientPage===0?'disabled':'')+' onclick="clientPage=Math.max(0,clientPage-1);cl()">← Previous</button><span class="mut" style="align-self:center">Page '+(clientPage+1)+' of '+pages+'</span><button class="g" '+(clientPage>=pages-1?'disabled':'')+' onclick="clientPage=Math.min('+(pages-1)+',clientPage+1);cl()">Next →</button></div>');
+    if(shown.length<total){
+      host.insertAdjacentHTML('afterend','<div id="clientPages" style="text-align:center;margin:10px 0"><button class="p" onclick="clientVisible+=clientBatch;cl()">Load 10 more clients ('+(total-shown.length)+' remaining)</button></div>');
+    }
   };
 
   /* Reach: a focused contact queue with persistent dismiss controls. */
@@ -1955,13 +1962,13 @@ vClientDetail=function(p){
     var all=suggest(),L=all.filter(function(x){return !reachDismissed[reachKey(x)]}),sel=L.filter(function(x){return !rx[x.p]}),next=sel[0];
     var txt=function(x){return fill(WA.weekly,{name:x.c.name});};
     var cards=L.map(function(x){
-      return '<div class="card"><div class="row"><b>'+htmlSafe(x.c.name)+'</b><span class="tag">'+(x.over>0?x.over+' days overdue':'Due soon')+'</span></div>'+
+      return '<div class="card"><div class="row"><b>'+esc(x.c.name)+'</b><span class="tag">'+(x.over>0?x.over+' days overdue':'Due soon')+'</span></div>'+
         '<div class="mut">Usual order cycle: about '+x.gap+' days · Last order '+x.days+' days ago</div>'+
         '<div class="row2"><a class="p" href="'+wl(x.p,txt(x))+'" target="_blank" rel="noopener" onclick="markW(\''+x.p+'\')">Open WhatsApp</a><button class="g" onclick="dismissReach(\''+x.p+'\')">Dismiss reminder</button></div></div>';
     }).join('');
     $('#view').innerHTML='<h2>Reach</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))"><div class="stat">Due to contact<b>'+L.length+'</b></div><div class="stat">Overdue<b>'+L.filter(function(x){return x.over>0}).length+'</b></div><div class="stat">Dismissed<b>'+Object.keys(reachDismissed).length+'</b></div></div>'+
-      '<div class="card"><b>Weekly message template</b><div class="mut">Use {name} for the client name. Changes are saved to your settings.</div><textarea rows="4" onchange="WA.weekly=this.value;cs();vReach()" style="width:100%;margin-top:8px">'+htmlSafe(WA.weekly)+'</textarea><div class="row2"><button class="g" onclick="restoreReach()">Restore dismissed reminders</button></div></div>'+
-      (next?'<div class="card" style="border:1px solid var(--sky)"><b>Next suggested contact</b><div style="margin:6px 0 10px">'+htmlSafe(next.c.name)+' · '+next.days+' days since last order</div><a class="p" href="'+wl(next.p,txt(next))+'" target="_blank" rel="noopener" onclick="markW(\''+next.p+'\')">Contact next client ('+sel.length+' remaining)</a></div>':'')+
+      '<div class="card"><b>Weekly message template</b><div class="mut">Use {name} for the client name. Changes are saved to your settings.</div><textarea rows="4" onchange="WA.weekly=this.value;cs();vReach()" style="width:100%;margin-top:8px">'+esc(WA.weekly)+'</textarea><div class="row2"><button class="g" onclick="restoreReach()">Restore dismissed reminders</button></div></div>'+
+      (next?'<div class="card" style="border:1px solid var(--sky)"><b>Next suggested contact</b><div style="margin:6px 0 10px">'+esc(next.c.name)+' · '+next.days+' days since last order</div><a class="p" href="'+wl(next.p,txt(next))+'" target="_blank" rel="noopener" onclick="markW(\''+next.p+'\')">Contact next client ('+sel.length+' remaining)</a></div>':'')+
       '<h3 style="margin:16px 0 8px">Contact queue</h3><div class="cols">'+(cards||'<div class="card mut">No clients are due for a reach-out right now.</div>')+'</div>';
   };
 
@@ -1982,11 +1989,11 @@ vClientDetail=function(p){
       '<div class="row2"><button class="g" onclick="restoreTasks()">Restore dismissed tasks</button><button class="g" onclick="document.querySelectorAll(\'#taskGroups details\').forEach(function(x){x.open=true})">Expand all</button><button class="g" onclick="document.querySelectorAll(\'#taskGroups details\').forEach(function(x){x.open=false})">Collapse all</button></div>'+
       '<div id="taskGroups">'+(keys.map(function(k,i){
         var items=groups[k];
-        return '<details class="card" '+(i===0?'open':'')+'><summary style="cursor:pointer;font-weight:700;padding:4px 0">'+htmlSafe(k)+' <span class="tag">'+items.length+'</span></summary>'+
+        return '<details class="card" '+(i===0?'open':'')+'><summary style="cursor:pointer;font-weight:700;padding:4px 0">'+esc(k)+' <span class="tag">'+items.length+'</span></summary>'+
           items.map(function(x){
             var link=x[2]?'<a class="g" href="'+x[2]+'" target="_blank" rel="noopener">Open action</a>':'';
             var action=x[3]?'<button class="p" onclick="'+String(x[3]).replace(/"/g,'&quot;')+'">Mark handled</button>':'';
-            return '<div style="border-top:1px solid var(--line);padding-top:10px;margin-top:10px"><b>'+htmlSafe(x[1]||k)+'</b><div class="row2">'+link+action+'<button class="g" onclick="dismissTask('+JSON.stringify(taskKey(x)).replace(/"/g,'&quot;')+')">Dismiss</button></div></div>';
+            return '<div style="border-top:1px solid var(--line);padding-top:10px;margin-top:10px"><b>'+esc(x[1]||k)+'</b><div class="row2">'+link+action+'<button class="g" onclick="dismissTask('+JSON.stringify(taskKey(x)).replace(/"/g,'&quot;')+')">Dismiss</button></div></div>';
           }).join('')+'</details>';
       }).join('')||'<div class="card mut">No open tasks. Enjoy the rare moment of peace.</div>')+'</div>';
   };
@@ -2093,7 +2100,7 @@ vClientDetail=function(p){
     ];
     $('#view').innerHTML=reportShell(
       '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))"><div class="stat">Revenue earned<b>'+money(totalRev)+'</b><div class="mut">'+(prev?delta(totalRev,prev.rev+p6SubRev(cr.a,cr.b)):'Selected period')+'</div></div><div class="stat">Cash collected<b>'+money(cur.cash)+'</b><div class="mut">'+cur.n+' orders</div></div><div class="stat">Average order value<b>'+money(cur.aov)+'</b></div><div class="stat">Approved expenses<b>'+money(exp.total)+'</b></div><div class="stat">Gross result<b style="color:'+(gross>=0?'var(--ok)':'#e5484d')+'">'+money(gross)+'</b></div><div class="stat">Unpaid balance<b>'+money(cur.owed)+'</b></div></div>'+
-      '<div class="card"><b>Business insights</b><div class="mut">These observations use the selected reporting period and available order/payment records.</div>'+insights.map(function(x){return '<div style="border-top:1px solid var(--line);padding:11px 0"><b style="color:'+x[2]+'">'+htmlSafe(x[0])+'</b><div style="margin-top:4px">'+htmlSafe(x[1])+'</div></div>';}).join('')+'</div>'+
+      '<div class="card"><b>Business insights</b><div class="mut">These observations use the selected reporting period and available order/payment records.</div>'+insights.map(function(x){return '<div style="border-top:1px solid var(--line);padding:11px 0"><b style="color:'+x[2]+'">'+esc(x[0])+'</b><div style="margin-top:4px">'+esc(x[1])+'</div></div>';}).join('')+'</div>'+
       '<div class="card"><b>Next useful checks</b><div class="lines"><div><span>Orders fully paid</span><b>'+paidOrders+' / '+orders.length+'</b></div><div><span>Repeat clients in period</span><b>'+cur.ret+'</b></div><div><span>New clients in period</span><b>'+cur.nw+'</b></div><div><span>Revenue by service</span><span>'+Object.keys(cur.S).length+' services</span></div></div><div class="row2"><button class="p" onclick="P6.tab=\'charts\';vRep()">Open analytics</button><button class="g" onclick="P6.tab=\'forecast\';vRep()">View forecast</button></div></div>');
   }
   var _rioReportsOld=vRep;
@@ -2105,7 +2112,7 @@ vClientDetail=function(p){
     else if(P6.tab==='lapsed'){
       var L=lapsedClients().filter(function(x){return !lapsedDismissed[x.p+'|'+x.lastOrder.t];});
       $('#view').innerHTML=reportShell('<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))"><div class="stat">Clients to win back<b>'+L.length+'</b></div><div class="stat">Dismissed reminders<b>'+Object.keys(lapsedDismissed).length+'</b></div></div><div class="row2"><button class="g" onclick="restoreLapsed()">Restore dismissed reminders</button></div>'+
-        (L.map(function(x){return '<div class="card"><div class="row"><b>'+htmlSafe(x.c.name)+'</b><span class="tag">'+x.overdue+' days overdue</span></div><div class="mut">Usually orders every ~'+x.avgGap+' days · Last order '+x.daysSince+' days ago · '+x.orders+' orders recorded</div><div class="row2"><a class="p" href="'+wl(x.p,'Hello '+String(x.c.name||'').replace(/'/g,'')+', we miss you at Rioes Laundry! It has been '+x.daysSince+' days since your last order. We would love to help with your next load.')+'" target="_blank" rel="noopener">Open WhatsApp win-back</a><button class="g" onclick="dismissLapsed(\''+x.p+'\','+x.lastOrder.t+')">Dismiss reminder</button></div></div>';}).join('')||'<div class="card mut">No active lapsed-client reminders. Nice when that happens.</div>'));
+        (L.map(function(x){return '<div class="card"><div class="row"><b>'+esc(x.c.name)+'</b><span class="tag">'+x.overdue+' days overdue</span></div><div class="mut">Usually orders every ~'+x.avgGap+' days · Last order '+x.daysSince+' days ago · '+x.orders+' orders recorded</div><div class="row2"><a class="p" href="'+wl(x.p,'Hello '+String(x.c.name||'').replace(/'/g,'')+', we miss you at Rioes Laundry! It has been '+x.daysSince+' days since your last order. We would love to help with your next load.')+'" target="_blank" rel="noopener">Open WhatsApp win-back</a><button class="g" onclick="dismissLapsed(\''+x.p+'\','+x.lastOrder.t+')">Dismiss reminder</button></div></div>';}).join('')||'<div class="card mut">No active lapsed-client reminders. Nice when that happens.</div>'));
     }
   };
 
@@ -2113,5 +2120,175 @@ vClientDetail=function(p){
   var style=document.createElement('style');
   style.textContent='.card details summary{list-style-position:inside}.card canvas{max-width:100%}#clientPages,#orderPages{justify-content:space-between;align-items:center;margin:12px 0}.stat .mut{font-size:11px;margin-top:4px}.card summary .tag{margin-left:8px}button:disabled{opacity:.4;cursor:not-allowed}';
   document.head.appendChild(style);
+
+  /* Rioes interface refresh: client list first, tidy task grouping, and a more deliberate visual system. */
+  var rioClientFormOpen=false, rioClientPage=0, rioClientPageSize=20, rioClientSort='name';
+  function rioClientFormReset(){cf={ph:'',name:'',pts:'',edit:false,addr:'',room:'',bday:'',gen:'',sp:'',sl:'',se:''};}
+  vCust=function(){
+    if(typeof cliDet!=='undefined'&&cliDet){vClientDetail(cliDet);return;}
+    var show=rioClientFormOpen||cf.edit;
+    var form=show?'<div class="card client-form"><div class="row"><div><div class="eyebrow">CLIENT DETAILS</div><b>'+(cf.edit?'Edit client':'Add a new client')+'</b></div><button class="g" onclick="rioClientFormOpen=false;rioClientFormReset();vCust()">Close</button></div>'+
+      '<div class="client-form-grid"><div><label>Full name</label><input value="'+esc(cf.name||'')+'" oninput="cf.name=this.value" placeholder="Client name"></div>'+
+      '<div><label>Phone number</label><input inputmode="tel" placeholder="0772 123 456" value="'+esc(cf.ph||'')+'"  oninput="cf.ph=this.value"></div>'+
+      '<div><label>Address</label><input value="'+esc(cf.addr||'')+'" oninput="cf.addr=this.value" placeholder="Area / address"></div>'+
+      '<div><label>Room number (optional)</label><input value="'+esc(cf.room||'')+'" oninput="cf.room=this.value" placeholder="Room / unit"></div>'+
+      '<div><label>Birthday (optional)</label><input type="date" value="'+esc(cf.bday||'')+'" oninput="cf.bday=this.value"></div>'+
+      '<div><label>Gender (optional)</label><select onchange="cf.gen=this.value"><option value="">Not specified</option>'+['Female','Male','Other'].map(function(g){return '<option value="'+g+'" '+(cf.gen===g?'selected':'')+'>'+g+'</option>';}).join('')+'</select></div>'+
+      '<div><label>Loyalty points</label><input type="number" min="0" value="'+esc(cf.pts||'0')+'" oninput="cf.pts=this.value"></div></div>'+
+      '<div class="row2"><button class="p" onclick="saveC()">'+(cf.edit?'Save changes':'Save client')+'</button>'+(cf.edit?'<button class="g" onclick="rioClientFormOpen=false;rioClientFormReset();vCust()">Cancel</button>':'')+'</div></div>':'';
+    $('#view').innerHTML='<div class="page-head"><div><div class="eyebrow">RELATIONSHIPS</div><h2>Clients</h2><div class="mut">Your client book, without the clutter.</div></div><button class="p add-client-btn" onclick="rioClientFormOpen=!rioClientFormOpen;rioClientPage=0;if(!rioClientFormOpen)rioClientFormReset();vCust()">'+(show?'Cancel':'＋ Add client')+'</button></div>'+
+      form+'<div class="client-toolbar"><input id="clientSearch" placeholder="Search by name or phone" value="'+esc(q||'')+'" oninput="q=this.value;rioClientPage=0;cl()">'+
+      '<select aria-label="Sort clients" onchange="rioClientSort=this.value;rioClientPage=0;cl()">'+[['name','Name: A to Z'],['name-desc','Name: Z to A'],['newest','Newest clients'],['recent','Most recent order'],['orders','Most orders'],['spend','Highest spend'],['balance','Largest unpaid balance']].map(function(x){return '<option value="'+x[0]+'" '+(rioClientSort===x[0]?'selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></div>'+
+      '<div class="chips client-segments">'+[[0,'All clients'],[7,'1+ week away'],[14,'2+ weeks'],[30,'1+ month'],[60,'2+ months'],[90,'3+ months']].map(function(x){return '<button class="chip '+(seg===x[0]?'on':'')+'" onclick="seg='+x[0]+';rioClientPage=0;vCust()">'+x[1]+'</button>';}).join('')+'</div>'+
+      '<div id="clientSummary" class="mut client-summary"></div><div id="cl" class="client-list"></div><div id="clientPages" class="row2"></div>';
+    cl();
+  };
+  saveC=function(){
+    var p=ph(cf.ph),oldP=cf.edit?ph(cf.oldPh||cf.ph):'',n=String(cf.name||'').trim();
+    if(!n)return toast('Enter the client name');
+    if(p.length<10)return toast('Enter a valid phone number');
+    if(cf.edit&&oldP&&p!==oldP&&D.c[p])return toast('That number already belongs to '+D.c[p].name+'. Use a different number or merge records first.');
+    var e=D.c[oldP||p];if(!e&&cf.edit)return toast('Could not find the original client record. Refresh and try again.');
+    if(!cf.edit&&D.c[p])return toast('That number already belongs to '+D.c[p].name);
+    var pts=Math.max(0,Math.floor(+cf.pts||0));
+    var d={name:n,pts:pts,addr:cf.addr||'',room:cf.room||'',bday:cf.bday||'',gen:cf.gen||''};
+    if(cf.edit){
+      if(oldP&&p!==oldP){D.c[p]=e;delete D.c[oldP];D.o.forEach(function(o){if(ph(o.ph)===oldP)o.ph=p;});delete last['clients/'+oldP];if(DBH)DBH.doc('clients/'+oldP).delete().catch(function(){SY='Old client contact record could not be removed from cloud';ren();});}
+      Object.assign(D.c[p],d);
+    }else D.c[p]=Object.assign({spent:0,visits:0,createdAt:Date.now()},d);
+    save();toast(cf.edit?(p!==oldP?'Client phone updated; order history retained':'Client updated'):'Client added');cliDet=null;rioClientFormOpen=false;rioClientFormReset();rioClientPage=0;V='cust';vCust();
+  };
+  editC=function(p){var c=D.c[p]||{};cliDet=null;V='cust';cf={ph:p,oldPh:p,name:c.name||'',pts:String(c.pts||0),edit:true,addr:c.addr||'',room:c.room||'',bday:c.bday||'',gen:c.gen||''};rioClientFormOpen=true;vCust();scrollTo(0,0);};
+  cl=function(){
+    var term=String(q||'').toLowerCase(),now=Date.now();
+    var rows=Object.entries(D.c).map(function(e){var p=e[0],c=e[1],l=lastOrd(p),orders=D.o.filter(function(o){return o.ph===p;}),balance=orders.reduce(function(a,o){return a+Math.max(0,bal(o));},0);return {p:p,c:c,l:l,orders:orders,balance:balance};})
+      .filter(function(x){return (!term||(String(x.c.name||'')+' '+x.p).toLowerCase().includes(term))&&(!seg||(x.l&&now-x.l>seg*DAY));});
+    rows.sort(function(a,b){
+      if(rioClientSort==='name-desc')return String(b.c.name||'').localeCompare(String(a.c.name||''));
+      if(rioClientSort==='newest')return (+b.c.createdAt||0)-(+a.c.createdAt||0)||String(b.p).localeCompare(String(a.p));
+      if(rioClientSort==='recent')return (b.l||0)-(a.l||0);
+      if(rioClientSort==='orders')return b.orders.length-a.orders.length;
+      if(rioClientSort==='spend')return (+b.c.spent||0)-(+a.c.spent||0);
+      if(rioClientSort==='balance')return b.balance-a.balance;
+      return String(a.c.name||'').localeCompare(String(b.c.name||''));
+    });
+    var total=rows.length,pages=Math.max(1,Math.ceil(total/rioClientPageSize));rioClientPage=Math.min(rioClientPage,pages-1);
+    var shown=rows.slice(rioClientPage*rioClientPageSize,(rioClientPage+1)*rioClientPageSize);
+    var host=$('#cl');if(!host)return;
+    host.innerHTML=shown.map(function(x){
+      var p=x.p,c=x.c,d=x.l?Math.floor((now-x.l)/DAY):null;
+      return '<div class="client-row"><div class="client-avatar">'+esc(String(c.name||'?').trim().split(/\s+/).slice(0,2).map(function(w){return w.charAt(0).toUpperCase();}).join(''))+'</div><div class="client-main"><div class="row client-name-row"><b>'+esc(c.name||'Unnamed client')+'</b><span class="tag">'+x.orders.length+' orders</span></div><div class="mut">+'+esc(p)+(c.gen?' · '+esc(c.gen):'')+(c.addr?' · '+esc(c.addr):'')+'</div><div class="client-metrics"><span>'+u(c.spent||0)+' spent</span><span>'+(c.pts||0)+' loyalty points</span><span class="'+(x.balance>0?'amount-due':'amount-paid')+'">'+(x.balance>0?'Due '+u(x.balance):'No balance due')+'</span><span>'+(d===null?'No orders yet':'Last order '+d+'d ago')+'</span></div></div><div class="client-actions"><a class="g" href="'+wl(p,fill(d>=7?WA.back:'Hello {name}, you have {pts} loyalty points at Rioes Laundry. Bring your next load and redeem them!',{name:c.name,pts:c.pts||0}))+'" target="_blank" rel="noopener" aria-label="Message client">Message</a><button class="g" onclick="editC(\''+p+'\')">Edit</button><button class="g" onclick="delC(\''+p+'\')">'+(rm===p?'Tap again to remove':'Remove')+'</button></div></div>';
+    }).join('')||'<div class="card empty-state"><b>No clients found</b><div class="mut">Try another search or clear the selected segment.</div></div>';
+    var sum=$('#clientSummary');if(sum)sum.textContent=total?'Showing '+(rioClientPage*rioClientPageSize+1)+'–'+Math.min((rioClientPage+1)*rioClientPageSize,total)+' of '+total+' clients':'0 clients';
+    var pagesEl=$('#clientPages');if(pagesEl)pagesEl.innerHTML='<label class="page-size-label">Show <select onchange="rioClientPageSize=+this.value;rioClientPage=0;cl()"><option '+(rioClientPageSize===10?'selected':'')+'>10</option><option '+(rioClientPageSize===20?'selected':'')+'>20</option><option '+(rioClientPageSize===50?'selected':'')+'>50</option></select> per page</label><button class="g" '+(rioClientPage===0?'disabled':'')+' onclick="rioClientPage=Math.max(0,rioClientPage-1);cl()">← Previous</button><span class="mut">Page '+(rioClientPage+1)+' of '+pages+'</span><button class="g" '+(rioClientPage>=pages-1?'disabled':'')+' onclick="rioClientPage=Math.min('+(pages-1)+',rioClientPage+1);cl()">Next →</button>';
+  };
+  /* Keep one shared expandable balance-due group, regardless of each order's balance amount. */
+  vWork=function(){
+    var T=tasks().filter(function(x){return !taskDismissed[taskKey(x)];});
+    var due=[],other=[];
+    T.forEach(function(x){if(/^💰 Unpaid\b/.test(String(x[0]||'')))due.push(x);else other.push(x);});
+    var groups={};other.forEach(function(x){var k=String(x[0]||'Other');(groups[k]=groups[k]||[]).push(x);});
+    var keys=Object.keys(groups).sort(function(a,b){return a.localeCompare(b);});
+    if(due.length)groups['💰 Balances due']=due;
+    var allKeys=keys.concat(due.length?['💰 Balances due']:[]);
+    $('#view').innerHTML='<div class="page-head"><div><div class="eyebrow">OPERATIONS</div><h2>Tasks</h2><div class="mut">A single queue for what needs attention.</div></div><span class="tag">'+T.length+' open</span></div>'+
+      '<div class="grid task-stats" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))"><div class="stat">Open reminders<b>'+T.length+'</b></div><div class="stat">Task groups<b>'+allKeys.length+'</b></div><div class="stat">Balances due<b class="amount-due">'+due.length+'</b></div></div>'+
+      '<div class="row2 task-tools"><button class="g" onclick="restoreTasks()">Restore dismissed tasks</button><button class="g" onclick="document.querySelectorAll(\'#taskGroups details\').forEach(function(x){x.open=true})">Expand all</button><button class="g" onclick="document.querySelectorAll(\'#taskGroups details\').forEach(function(x){x.open=false})">Collapse all</button></div>'+
+      '<div id="taskGroups">'+(allKeys.map(function(k,i){
+        var items=groups[k];
+        return '<details class="card task-group" '+(k==='💰 Balances due'?'':'')+'><summary><span>'+esc(k)+'</span><span class="tag">'+items.length+'</span></summary>'+
+          items.map(function(x){
+            var link=x[2]?'<a class="g" href="'+x[2]+'" target="_blank" rel="noopener">Open action</a>':'';
+            var action=x[3]?'<button class="p" onclick="'+String(x[3]).replace(/"/g,'&quot;')+'">Mark handled</button>':'';
+            return '<div class="task-item"><div><b>'+esc(String(x[1]||k).replace(/^💰 Unpaid\s*/,'Order balance · '))+'</b></div><div class="row2">'+link+action+'<button class="g" onclick="dismissTask('+JSON.stringify(taskKey(x)).replace(/"/g,'&quot;')+')">Dismiss</button></div></div>';
+          }).join('')+'</details>';
+      }).join('')||'<div class="card empty-state">No open tasks. Enjoy the rare moment of peace.</div>')+'</div>';
+  };
+  /* A balance sort should show genuinely outstanding balances only, never zero-balance orders. */
+  var _rioOlBeforeBalance=ol;
+  ol=function(){
+    if(orderSort==='balance')orderPayFilter='unpaid';
+    _rioOlBeforeBalance();
+  };
+  /* Modern navigation iconography and responsive visual refresh. */
+  NAV.splice(0,NAV.length,
+    ['dash','⌂','Home'],['work','✓','Tasks'],['new','＋','New order'],['orders','▤','Orders'],
+    ['cust','♙','Clients'],['subs','▧','Plans'],['rep','◫','Reports'],['set','⚙','Settings']);
+  var rioStyle=document.createElement('style');
+  rioStyle.textContent=`
+    :root{--bg:#f4f7fb;--card:#fff;--ink:#15263d;--mut:#718096;--sky:#2878f0;--sky2:#1d5fc5;--tint:#eaf1ff;--line:#e2e8f0;--ok:#14845d;--danger:#d92d3a;--shadow:0 8px 28px rgba(20,42,76,.055);color-scheme:light}
+    :root[data-theme="dark"]{--bg:#0d1523;--card:#141f30;--ink:#edf3ff;--mut:#9aaac0;--tint:#1b3152;--line:#26354b;--shadow:0 8px 28px rgba(0,0,0,.18);color-scheme:dark}
+    @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1523;--card:#141f30;--ink:#edf3ff;--mut:#9aaac0;--tint:#1b3152;--line:#26354b;--shadow:0 8px 28px rgba(0,0,0,.18);color-scheme:dark}}
+    body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.01em;background:radial-gradient(ellipse at 85% -10%,rgba(40,120,240,.10),transparent 38%),var(--bg)}
+    #app{min-height:100vh}
+    .side{width:248px;padding:26px 16px;background:var(--card);border-right:1px solid var(--line);box-shadow:8px 0 30px rgba(25,45,80,.025);gap:7px}
+    .brand{font-size:21px;letter-spacing:-.04em;color:var(--ink);padding:8px 12px 18px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+    .brand:before{content:"R";display:inline-grid;place-items:center;width:34px;height:34px;margin-right:9px;border-radius:12px;background:linear-gradient(135deg,#2878f0,#55c3f2);color:white;font-weight:900;box-shadow:0 6px 15px rgba(40,120,240,.24)}
+    .brand small{margin-top:4px;letter-spacing:0;font-size:11px}
+    .nb{display:flex;align-items:center;gap:12px;text-align:left;padding:11px 13px;border-radius:12px;font-weight:600;color:var(--mut);transition:background .18s ease,color .18s ease,transform .18s ease}
+    .nb:hover{background:var(--tint);color:var(--sky2);transform:translateX(2px)}
+    .nb span{display:inline-grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:10px;background:var(--bg);font-size:18px;font-weight:700;color:var(--ink)}
+    .nb.on{background:var(--tint);color:var(--sky2);box-shadow:inset 3px 0 0 var(--sky)}
+    .nb.on span{background:var(--sky);color:white}
+    main{max-width:1180px;padding:30px 30px 96px}
+    h2{font-size:clamp(25px,3vw,32px);letter-spacing:-.045em;line-height:1.15;margin:2px 0 8px;font-weight:800}
+    h3{letter-spacing:-.025em}
+    .card,.stat{border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:17px}
+    .stat{padding:16px;background:linear-gradient(155deg,var(--card),var(--bg));}
+    .stat b{font-size:clamp(20px,2.5vw,27px);letter-spacing:-.035em;color:var(--ink);margin-top:5px}
+    .tag{background:var(--tint);color:var(--sky2);padding:4px 10px;border-radius:8px;font-weight:750}
+    button.p{background:linear-gradient(135deg,#2878f0,#1d63d3);border:1px solid #2878f0;box-shadow:0 5px 14px rgba(40,120,240,.18);border-radius:11px}
+    button.g,a.g{border-color:var(--line);background:var(--card);color:var(--ink);border-radius:11px;transition:border-color .15s ease,background .15s ease}
+    button.g:hover,a.g:hover{border-color:var(--sky);background:var(--tint)}
+    input,select,textarea{border-color:var(--line);border-radius:11px;padding:11px 12px;background:var(--card);transition:border-color .15s ease,box-shadow .15s ease}
+    input:focus,select:focus,textarea:focus{outline:none;border-color:var(--sky);box-shadow:0 0 0 3px rgba(40,120,240,.12)}
+    .chips{gap:8px;padding:4px 0 10px}
+    .chip{border-color:var(--line);border-radius:10px;padding:8px 12px;font-weight:650}
+    .chip.on{background:var(--sky);border-color:var(--sky);box-shadow:0 4px 12px rgba(40,120,240,.16)}
+    .bottom{grid-template-columns:repeat(5,minmax(0,1fr));padding:8px 5px calc(8px + env(safe-area-inset-bottom,0px));gap:4px;background:rgba(255,255,255,.94);backdrop-filter:blur(18px);box-shadow:0 -8px 28px rgba(18,38,72,.08);border-top:1px solid var(--line)}
+    .bottom .nb{display:flex;flex-direction:column;gap:2px;align-items:center;padding:5px 1px;font-size:10px;font-weight:700}
+    .bottom .nb span{width:27px;height:27px;flex-basis:27px;font-size:17px;border-radius:9px}
+    .bottom .nb.on{box-shadow:none}
+    .bottom .nb.on span{background:var(--sky);color:#fff}
+    .toast{box-shadow:0 10px 32px rgba(0,0,0,.18);border:1px solid var(--line)}
+    .page-head{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:4px 0 20px}
+    .eyebrow{font-size:10px;font-weight:850;letter-spacing:.14em;color:var(--sky2);margin-bottom:5px}
+    .page-head .mut{margin-top:6px}
+    .add-client-btn{white-space:nowrap;min-height:44px}
+    .client-form{margin-bottom:20px;background:linear-gradient(150deg,var(--card),var(--tint));}
+    .client-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;margin-top:12px}
+    .client-toolbar{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:10px;margin:14px 0 8px}
+    .client-segments{overflow-x:auto}
+    .client-summary{margin:8px 2px 12px}
+    .client-list{display:flex;flex-direction:column;gap:10px}
+    .client-row{display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px;box-shadow:var(--shadow)}
+    .client-avatar{width:44px;height:44px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,var(--tint),var(--bg));color:var(--sky2);font-weight:850;font-size:15px}
+    .client-main{min-width:0}
+    .client-name-row{justify-content:flex-start;flex-wrap:wrap;margin-bottom:4px}
+    .client-metrics{display:flex;flex-wrap:wrap;gap:6px 15px;font-size:12px;color:var(--mut);margin-top:9px}
+    .client-metrics span{white-space:nowrap}
+    .client-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+    .client-actions button,.client-actions a{padding:7px 10px;font-size:12px}
+    .amount-due{color:#d92d3a!important;font-weight:800}
+    .amount-paid{color:#14845d!important;font-weight:800}
+    .client-metrics .amount-due,.client-metrics .amount-paid{background:var(--bg);padding:3px 7px;border-radius:7px}
+    #clientPages{align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0}
+    .page-size-label{display:flex;align-items:center;gap:8px;margin:0;color:var(--mut)}
+    .page-size-label select{width:auto;padding:6px}
+    .task-group summary{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;list-style:none;font-weight:800;padding:3px 0}
+    .task-group summary::-webkit-details-marker{display:none}
+    .task-group summary:after{content:"⌄";color:var(--mut);margin-left:auto;order:2}
+    .task-group[open] summary:after{content:"⌃"}
+    .task-item{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+    .task-tools{margin:10px 0 14px}
+    .task-stats{margin-bottom:10px}
+    .empty-state{padding:28px;text-align:center}
+    .amount-due{color:#d92d3a!important}.amount-paid{color:#14845d!important}
+    @media(max-width:799px){main{padding:20px 14px 110px}.side{display:none}.bottom{display:grid}.page-head{align-items:flex-start}.client-toolbar{grid-template-columns:1fr}.client-form-grid{grid-template-columns:1fr}.client-row{grid-template-columns:38px minmax(0,1fr);gap:10px;padding:12px}.client-avatar{width:38px;height:38px;border-radius:12px}.client-actions{grid-column:1/-1;justify-content:flex-start;border-top:1px solid var(--line);padding-top:10px}.client-metrics{gap:5px 10px}.client-actions button,.client-actions a{padding:8px 10px}.add-client-btn{padding:10px 12px!important}.stat{padding:12px}.stat b{font-size:21px}}
+    @media(min-width:800px){main{padding:32px 38px 40px}.bottom{display:none}}
+  `;
+  document.head.appendChild(rioStyle);
+  if(typeof render==='function')render();
+
 })();
 </script>
