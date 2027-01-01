@@ -392,7 +392,7 @@ setInterval(tick,1000);
 function rcpt(id){
   const o=D.o.find(x=>x.id==id);if(!o)return toast('Order not found');
   const c=D.c[ph(o.ph)]||{},W=820,pad=42,items=o.items||[],sub=items.reduce((a,i)=>a+(+i.p||0)*(+i.q||0),0);
-  const H=430+items.length*48+(o.express?32:0)+(o.gd?32:0)+(o.disc?32:0),cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  const H=790+items.length*48+(o.express?32:0)+(o.gd?32:0)+(o.disc?32:0),cv=document.createElement('canvas');cv.width=W;cv.height=H;
   const x=cv.getContext('2d'),navy='#14263f',blue='#1677d2',cyan='#43c4e8',muted='#64748b',line='#e4eaf2',green='#13845d',red='#d92d3a';
   function text(t,px,py,font,color,align){x.font=font||'16px Arial';x.fillStyle=color||navy;x.textAlign=align||'left';x.fillText(String(t),px,py);}
   function rr(px,py,w,h,r,color){x.fillStyle=color;x.beginPath();x.moveTo(px+r,py);x.arcTo(px+w,py,px+w,py+h,r);x.arcTo(px+w,py+h,px,py+h,r);x.arcTo(px,py+h,px,py,r);x.arcTo(px,py,px+w,py,r);x.closePath();x.fill();}
