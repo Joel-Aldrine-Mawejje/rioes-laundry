@@ -1499,20 +1499,7 @@ putSub=function(sub){
   if(fs)fs.doc('subs/'+sub.id).set(sub).catch(function(e){console.log('subs save err',e)});
   else try{var L=JSON.parse(localStorage.getItem('rioes_subs')||'{}');L[sub.id]=sub;localStorage.setItem('rioes_subs',JSON.stringify(L))}catch(e){}
 };
-/* Override putCRM */
-var _putCRMOrig=putCRM;
-putCRM=function(a){
-  CRM[a.id]=a;
-  var fs=fbstore();
-  if(fs)fs.doc('crm/'+a.id).set(a).catch(function(e){console.log('crm save err',e)});
-  else try{var L=JSON.parse(localStorage.getItem('rioes_crm')||'{}');L[a.id]=a;localStorage.setItem('rioes_crm',JSON.stringify(L))}catch(e){}
-};
-var _delCRMOrig=delCRM;
-delCRM=function(id){
-  delete CRM[id];
-  var fs=fbstore();
-  if(fs)fs.doc('crm/'+id).delete().catch(function(){});
-};
+/* CRM persistence hooks removed. Existing stored records are preserved. */
 /* Fix initSubs to listen via firebase.auth().onAuthStateChanged */
 function initSubsCloud(){
   firebase.auth().onAuthStateChanged(function(user){
