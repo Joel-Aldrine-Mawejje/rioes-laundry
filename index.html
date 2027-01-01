@@ -2144,53 +2144,6 @@ vClientDetail=function(p){
 
 
 <script>
-/* Final, single source of truth for Orders filters and sorting. */
-var rioOrderSort = 'newest';
-var rioPayFilter = 'all';
-vOrders = function(){
-  $('#view').innerHTML =
-    '<h2>Orders</h2>' +
-    '<input id="orderSearch" placeholder="Search client, phone or order number" value="'+htmlSafe(q||'')+'" oninput="q=this.value;ol()" style="margin-bottom:10px">' +
-    '<div class="mut" style="margin:4px 0 6px">Order status</div>' +
-    '<div class="chips">'+['All'].concat(S).map(function(x){return '<button class="chip '+((f||'All')===x?'on':'')+'" onclick="f='+JSON.stringify(x)+';vOrders()">'+htmlSafe(x)+'</button>';}).join('')+'</div>' +
-    '<div class="mut" style="margin:10px 0 6px">Payment</div>' +
-    '<div class="chips">' +
-      '<button class="chip '+(rioPayFilter==='all'?'on':'')+'" onclick="rioPayFilter=\'all\';vOrders()">All</button>' +
-      '<button class="chip '+(rioPayFilter==='unpaid'?'on':'')+'" onclick="rioPayFilter=\'unpaid\';vOrders()">Unpaid 💰</button>' +
-      '<button class="chip '+(rioPayFilter==='paid'?'on':'')+'" onclick="rioPayFilter=\'paid\';vOrders()">Fully paid ✓</button>' +
-    '</div>' +
-    '<div class="row2" style="align-items:center;margin:10px 0"><label for="rioOrderSort" style="margin:0">Sort orders</label>' +
-    '<select id="rioOrderSort" onchange="rioOrderSort=this.value;ol()" style="flex:1;min-width:160px">' +
-      '<option value="newest" '+(rioOrderSort==='newest'?'selected':'')+'>Newest first</option>' +
-      '<option value="oldest" '+(rioOrderSort==='oldest'?'selected':'')+'>Oldest first</option>' +
-      '<option value="id-desc" '+(rioOrderSort==='id-desc'?'selected':'')+'>Order number: high to low</option>' +
-      '<option value="id-asc" '+(rioOrderSort==='id-asc'?'selected':'')+'>Order number: low to high</option>' +
-      '<option value="total-desc" '+(rioOrderSort==='total-desc'?'selected':'')+'>Highest total first</option>' +
-      '<option value="total-asc" '+(rioOrderSort==='total-asc'?'selected':'')+'>Lowest total first</option>' +
-    '</select></div><div id="ol" class="cols"></div>';
-  ol(); if(typeof clk==='function')clk();
-};
-ol = function(){
-  var t=(q||'').toLowerCase().replace(/^rl(?=\\d)/,'');
-  var r=(D.o||[]).filter(function(o){
-    var stage=(f||'All')==='All'||o.st===(f||'All');
-    var b=Math.max(0,Number(bal(o))||0);
-    var pay=rioPayFilter==='all'||(rioPayFilter==='unpaid'?b>0:b<=0);
-    var txt=!t||(String(o.id)+' '+nm(o.ph)+' '+o.ph).toLowerCase().includes(t);
-    return stage&&pay&&txt;
-  });
-  r.sort(function(a,b){
-    if(rioOrderSort==='oldest')return (+a.t||0)-(+b.t||0);
-    if(rioOrderSort==='id-asc')return (+a.id||0)-(+b.id||0);
-    if(rioOrderSort==='id-desc')return (+b.id||0)-(+a.id||0);
-    if(rioOrderSort==='total-desc')return (+b.net||0)-(+a.net||0);
-    if(rioOrderSort==='total-asc')return (+a.net||0)-(+b.net||0);
-    return (+b.t||0)-(+a.t||0);
-  });
-  var host=$('#ol');
-  if(host)host.innerHTML=r.map(oc).join('')||'<div class="card mut">Nothing matches these filters.</div>';
-};
-
 /* A fresh, cleaner receipt design. Payment states are deliberately colour-coded. */
 rcpt = function(id){
   var o=D.o.find(function(z){return String(z.id)===String(id);});
