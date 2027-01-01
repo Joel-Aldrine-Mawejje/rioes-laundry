@@ -2142,7 +2142,7 @@ vClientDetail=function(p){
     var e=D.c[p];if(e&&!cf.edit)return toast('That number already belongs to '+e.name);
     var pts=Math.max(0,Math.floor(+cf.pts||0));
     var d={name:n,pts:pts,addr:cf.addr||'',room:cf.room||'',bday:cf.bday||'',gen:cf.gen||''};
-    if(cf.edit){Object.assign(e,d);}else D.c[p]=Object.assign({spent:0,visits:0},d);
+    if(cf.edit){Object.assign(e,d);}else D.c[p]=Object.assign({spent:0,visits:0,createdAt:Date.now()},d);
     save();toast(cf.edit?'Client updated':'Client added');rioClientFormOpen=false;rioClientFormReset();rioClientPage=0;vCust();
   };
   editC=function(p){var c=D.c[p]||{};cf={ph:p,name:c.name||'',pts:String(c.pts||0),edit:true,addr:c.addr||'',room:c.room||'',bday:c.bday||'',gen:c.gen||''};rioClientFormOpen=true;vCust();scrollTo(0,0);};
@@ -2164,7 +2164,7 @@ vClientDetail=function(p){
     var host=$('#cl');if(!host)return;
     host.innerHTML=shown.map(function(x){
       var p=x.p,c=x.c,d=x.l?Math.floor((now-x.l)/DAY):null;
-      return '<div class="client-row"><div class="client-avatar">'+htmlSafe(String(c.name||'?').trim().split(/\\s+/).slice(0,2).map(function(w){return w.charAt(0).toUpperCase();}).join(''))+'</div><div class="client-main"><div class="row client-name-row"><b>'+htmlSafe(c.name||'Unnamed client')+'</b><span class="tag">'+x.orders.length+' orders</span></div><div class="mut">+'+htmlSafe(p)+(c.gen?' · '+htmlSafe(c.gen):'')+(c.addr?' · '+htmlSafe(c.addr):'')+'</div><div class="client-metrics"><span>'+u(c.spent||0)+' spent</span><span>'+(c.pts||0)+' loyalty points</span><span class="'+(x.balance>0?'amount-due':'amount-paid')+'">'+(x.balance>0?'Due '+u(x.balance):'No balance due')+'</span><span>'+(d===null?'No orders yet':'Last order '+d+'d ago')+'</span></div></div><div class="client-actions"><a class="g" href="'+wl(p,fill(d>=7?WA.back:'Hello {name}, you have {pts} loyalty points at Rioes Laundry. Bring your next load and redeem them!',{name:c.name,pts:c.pts||0}))+'" target="_blank" rel="noopener" aria-label="Message client">Message</a><button class="g" onclick="editC(\''+p+'\')">Edit</button><button class="g" onclick="delC(\''+p+'\')">'+(rm===p?'Tap again to remove':'Remove')+'</button></div></div>';
+      return '<div class="client-row"><div class="client-avatar">'+htmlSafe(String(c.name||'?').trim().split(/\s+/).slice(0,2).map(function(w){return w.charAt(0).toUpperCase();}).join(''))+'</div><div class="client-main"><div class="row client-name-row"><b>'+htmlSafe(c.name||'Unnamed client')+'</b><span class="tag">'+x.orders.length+' orders</span></div><div class="mut">+'+htmlSafe(p)+(c.gen?' · '+htmlSafe(c.gen):'')+(c.addr?' · '+htmlSafe(c.addr):'')+'</div><div class="client-metrics"><span>'+u(c.spent||0)+' spent</span><span>'+(c.pts||0)+' loyalty points</span><span class="'+(x.balance>0?'amount-due':'amount-paid')+'">'+(x.balance>0?'Due '+u(x.balance):'No balance due')+'</span><span>'+(d===null?'No orders yet':'Last order '+d+'d ago')+'</span></div></div><div class="client-actions"><a class="g" href="'+wl(p,fill(d>=7?WA.back:'Hello {name}, you have {pts} loyalty points at Rioes Laundry. Bring your next load and redeem them!',{name:c.name,pts:c.pts||0}))+'" target="_blank" rel="noopener" aria-label="Message client">Message</a><button class="g" onclick="editC(\''+p+'\')">Edit</button><button class="g" onclick="delC(\''+p+'\')">'+(rm===p?'Tap again to remove':'Remove')+'</button></div></div>';
     }).join('')||'<div class="card empty-state"><b>No clients found</b><div class="mut">Try another search or clear the selected segment.</div></div>';
     var sum=$('#clientSummary');if(sum)sum.textContent=total?'Showing '+(rioClientPage*rioClientPageSize+1)+'–'+Math.min((rioClientPage+1)*rioClientPageSize,total)+' of '+total+' clients':'0 clients';
     var pagesEl=$('#clientPages');if(pagesEl)pagesEl.innerHTML='<label class="page-size-label">Show <select onchange="rioClientPageSize=+this.value;rioClientPage=0;cl()"><option '+(rioClientPageSize===10?'selected':'')+'>10</option><option '+(rioClientPageSize===20?'selected':'')+'>20</option><option '+(rioClientPageSize===50?'selected':'')+'>50</option></select> per page</label><button class="g" '+(rioClientPage===0?'disabled':'')+' onclick="rioClientPage=Math.max(0,rioClientPage-1);cl()">← Previous</button><span class="mut">Page '+(rioClientPage+1)+' of '+pages+'</span><button class="g" '+(rioClientPage>=pages-1?'disabled':'')+' onclick="rioClientPage=Math.min('+(pages-1)+',rioClientPage+1);cl()">Next →</button>';
@@ -2173,7 +2173,7 @@ vClientDetail=function(p){
   vWork=function(){
     var T=tasks().filter(function(x){return !taskDismissed[taskKey(x)];});
     var due=[],other=[];
-    T.forEach(function(x){if(/^💰 Unpaid\\b/.test(String(x[0]||'')))due.push(x);else other.push(x);});
+    T.forEach(function(x){if(/^💰 Unpaid\b/.test(String(x[0]||'')))due.push(x);else other.push(x);});
     var groups={};other.forEach(function(x){var k=String(x[0]||'Other');(groups[k]=groups[k]||[]).push(x);});
     var keys=Object.keys(groups).sort(function(a,b){return a.localeCompare(b);});
     if(due.length)groups['💰 Balances due']=due;
@@ -2187,7 +2187,7 @@ vClientDetail=function(p){
           items.map(function(x){
             var link=x[2]?'<a class="g" href="'+x[2]+'" target="_blank" rel="noopener">Open action</a>':'';
             var action=x[3]?'<button class="p" onclick="'+String(x[3]).replace(/"/g,'&quot;')+'">Mark handled</button>':'';
-            return '<div class="task-item"><div><b>'+htmlSafe(String(x[1]||k).replace(/^💰 Unpaid\\s*/,'Order balance · '))+'</b></div><div class="row2">'+link+action+'<button class="g" onclick="dismissTask('+JSON.stringify(taskKey(x)).replace(/"/g,'&quot;')+')">Dismiss</button></div></div>';
+            return '<div class="task-item"><div><b>'+htmlSafe(String(x[1]||k).replace(/^💰 Unpaid\s*/,'Order balance · '))+'</b></div><div class="row2">'+link+action+'<button class="g" onclick="dismissTask('+JSON.stringify(taskKey(x)).replace(/"/g,'&quot;')+')">Dismiss</button></div></div>';
           }).join('')+'</details>';
       }).join('')||'<div class="card empty-state">No open tasks. Enjoy the rare moment of peace.</div>')+'</div>';
   };
