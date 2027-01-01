@@ -1086,23 +1086,35 @@ vRep=function(){
   }
 
   if(P6.tab==='charts'){
-    var days30=[];var dlabels=[];
-    for(var i=29;i>=0;i--){var t=Date.now()-i*DAY6;var dk=ld6(t);dlabels.push(dk);days30.push(cur.daily[dk]||0)}
-    var skeys=Object.keys(cur.S).sort(function(a,b){return cur.S[b]-cur.S[a]}).slice(0,8);
-    var wdays=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-    body='<div class="card"><b>Revenue last 30 days</b><div style="height:200px"><canvas id="ch1"></canvas></div></div>'+
-      '<div class="card"><b>Revenue by service</b><div style="height:220px"><canvas id="ch2"></canvas></div></div>'+
-      '<div class="card"><b>Revenue by day of week</b><div style="height:180px"><canvas id="ch3"></canvas></div></div>'+
-      '<div class="card"><b>Revenue vs expenses</b><div style="height:180px"><canvas id="ch4"></canvas></div></div>';
+    var span=Math.max(1,Math.ceil((r6.b-r6.a)/DAY6)),labels=[],keys=[],values=[],nowChart=Date.now();
+    if(span<=62){
+      var startDay=new Date(Math.max(r6.a,nowChart-62*DAY6));startDay.setHours(0,0,0,0);
+      for(var di=0;di<Math.min(62,span);di++){var dt=new Date(startDay.getTime()+di*DAY6);if(dt.getTime()>=r6.b)break;labels.push(dt.toLocaleDateString('en-GB',{day:'numeric',month:'short'}));keys.push(dt.getFullYear()+'-'+dt.getMonth()+'-'+dt.getDate());}
+      values=keys.map(function(k){return D.o.filter(function(o){var d=new Date(o.t);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()===k&&o.t>=r6.a&&o.t<r6.b}).reduce(function(a,o){return a+(+o.net||0)},0)});
+    }else{
+      var m=new Date(r6.a);m.setDate(1);m.setHours(0,0,0,0);var end=new Date(Math.min(r6.b,nowChart+1));end.setDate(1);end.setHours(0,0,0,0);var count=0;
+      while(m<=end&&count<36){labels.push(m.toLocaleDateString('en-GB',{month:'short',year:'2-digit'}));keys.push(m.getFullYear()+'-'+m.getMonth());m.setMonth(m.getMonth()+1);count++}
+      values=keys.map(function(k){return D.o.filter(function(o){var d=new Date(o.t);return d.getFullYear()+'-'+d.getMonth()===k&&o.t>=r6.a&&o.t<r6.b}).reduce(function(a,o){return a+(+o.net||0)},0)});
+    }
+    var skeys=Object.keys(cur.S).sort(function(a,b){return cur.S[b]-cur.S[a]}).slice(0,8),mkeys=Object.keys(cur.M).sort(function(a,b){return cur.M[b]-cur.M[a]}),wdays=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],firstByPhone={};
+    D.o.forEach(function(o){if(!(o.ph in firstByPhone)||o.t<firstByPhone[o.ph])firstByPhone[o.ph]=o.t});
+    var newClients=Object.keys(cur.C).filter(function(p){return firstByPhone[p]>=r6.a&&firstByPhone[p]<r6.b}).length,returning=Math.max(0,cur.clients-newClients);
+    body='<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(135px,1fr))"><div class="stat">Revenue<b>'+u(cur.rev)+'</b></div><div class="stat">Orders<b>'+cur.n+'</b></div><div class="stat">Avg order<b>'+u(cur.aov)+'</b></div><div class="stat">Cash collected<b>'+u(cur.cash)+'</b></div></div>'+
+      '<div class="card"><b>Revenue trend</b><div class="mut">Daily totals for shorter periods; monthly totals for longer periods.</div><div style="height:260px;margin-top:8px"><canvas id="ch1"></canvas></div></div>'+
+      '<div class="card"><b>Revenue mix by service</b><div class="mut">Which services contribute most to billed revenue.</div><div style="height:270px"><canvas id="ch2"></canvas></div></div>'+
+      '<div class="card"><b>Cash collected by payment method</b><div style="height:250px"><canvas id="ch3"></canvas></div></div>'+
+      '<div class="card"><b>Revenue by day of week</b><div style="height:240px"><canvas id="ch4"></canvas></div></div>'+
+      '<div class="card"><b>New vs returning clients</b><div style="height:230px"><canvas id="ch6"></canvas></div></div>'+
+      '<div class="card"><b>Revenue, expenses and gross profit</b><div style="height:250px"><canvas id="ch7"></canvas></div></div>';
     setTimeout(function(){
-      mkChart('ch1','line',dlabels,[lineDs('Revenue (UGX)',days30)],{plugins:{legend:{display:false}},scales:{x:{ticks:{color:'var(--mut)',maxRotation:45}},y:{ticks:{color:'var(--mut)'},beginAtZero:true}}});
-      mkChart('ch2','bar',skeys,[barDs('Revenue',skeys.map(function(k){return Math.round(cur.S[k])}))],{indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{ticks:{color:'var(--mut)'}},y:{ticks:{color:'var(--mut)'}}}});
-      mkChart('ch3','bar',wdays,[barDs('Revenue',cur.weekday.map(function(v){return Math.round(v)}))],{plugins:{legend:{display:false}},scales:{x:{ticks:{color:'var(--mut)'}},y:{ticks:{color:'var(--mut)'},beginAtZero:true}}});
-      mkChart('ch4','bar',['Revenue','Expenses','Gross profit'],[barDs('',
-        [Math.round(cur.rev+subRev),Math.round(exp.total),Math.round(gp)],
-        [Math.round(gp)>=0?'rgba(26,157,107,0.7)':'rgba(229,72,77,0.7)','rgba(229,72,77,0.7)',Math.round(gp)>=0?'rgba(56,182,240,0.7)':'rgba(229,72,77,0.7)'])],
-        {plugins:{legend:{display:false}},scales:{x:{ticks:{color:'var(--mut)'}},y:{ticks:{color:'var(--mut)'},beginAtZero:true}}});
-    },100);
+      var moneyAxis={ticks:{callback:function(v){return Number(v).toLocaleString('en-UG',{notation:'compact',maximumFractionDigits:1})}}};
+      mkChart('ch1','line',labels,[{label:'Revenue (UGX)',data:values,borderColor:'#087eae',backgroundColor:'rgba(8,126,174,0.13)',fill:true,tension:0.32,pointRadius:2,pointHoverRadius:5}],{plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return u(c.parsed.y||0)}}}},scales:{x:{ticks:{maxTicksLimit:10,maxRotation:0}},y:Object.assign({beginAtZero:true},moneyAxis)}});
+      mkChart('ch2','doughnut',skeys,[{label:'Service revenue',data:skeys.map(function(k){return Math.round(cur.S[k])}),backgroundColor:['#087eae','#18b6c9','#16834a','#f4a62a','#8064a2','#d95f59','#5a7d9a','#9ab45b'],borderWidth:2,borderColor:'#fff'}],{plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:function(c){var total=c.dataset.data.reduce(function(a,v){return a+v},0);return c.label+': '+u(c.parsed)+' ('+(total?Math.round(c.parsed/total*100):0)+'%)'}}}}});
+      mkChart('ch3','doughnut',mkeys,[{label:'Cash collected',data:mkeys.map(function(k){return Math.round(cur.M[k])}),backgroundColor:['#087eae','#18b6c9','#16834a','#f4a62a','#8064a2','#d95f59'],borderWidth:2,borderColor:'#fff'}],{plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:function(c){return c.label+': '+u(c.parsed)}}}}});
+      mkChart('ch4','bar',wdays,[{label:'Revenue',data:cur.weekday.map(function(v){return Math.round(v)}),backgroundColor:'#38b6f0',borderRadius:6}],{plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:Object.assign({beginAtZero:true},moneyAxis)}});
+      mkChart('ch6','pie',['New clients','Returning clients'],[{data:[newClients,returning],backgroundColor:['#087eae','#18b6c9'],borderWidth:2,borderColor:'#fff'}],{plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:function(c){return c.label+': '+c.parsed}}}}});
+      mkChart('ch7','bar',['Revenue','Approved expenses','Gross profit'],[{label:'UGX',data:[Math.round(cur.rev+subRev),Math.round(exp.total),Math.round(gp)],backgroundColor:['#087eae','#d93036',gp>=0?'#16834a':'#d93036'],borderRadius:7}],{plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return u(c.parsed.y||0)}}}},scales:{x:{grid:{display:false}},y:Object.assign({beginAtZero:true},moneyAxis)}});
+    },120);
   }
 
   if(P6.tab==='lapsed'){
