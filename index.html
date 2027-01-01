@@ -459,7 +459,7 @@ function ncf(){const p=ph(draft.ph),c=D.c[p],box=$('#nc'),cr=$('#cr');if(!box)re
 if(p.length>=10&&!c)box.innerHTML=`<div style="margin:10px 0 2px;color:var(--sky2)"><b>New client</b> – add a few details</div><label>Location / address</label><input value="${esc(draft.nc.addr||'')}" oninput="draft.nc.addr=this.value"><label>Room number (optional)</label><input value="${esc(draft.nc.room||'')}" oninput="draft.nc.room=this.value"><label>Birthday</label><input type="date" value="${esc(draft.nc.bday||'')}" onchange="draft.nc.bday=this.value"><label>Gender</label><select onchange="draft.nc.gen=this.value">${['','Female','Male','Other'].map(g=>`<option ${draft.nc.gen==g?'selected':''}>${g}</option>`).join('')}</select>`;else box.innerHTML='';
 if(cr)cr.innerHTML=c&&c.credit>0?`<label class="ck"><input type="checkbox" ${draft.useCr?'checked':''} onchange="draft.useCr=this.checked;calc()"> Use account credit (${u(c.credit)} available)</label>`:''}
 hook('lk',(o,a)=>{const r=o.apply(null,a);ncf();return r});
-hook('calc',(o,a)=>{const r=o.apply(null,a),c=D.c[ph(draft.ph)],cred=draft.useCr&&c?Math.min(c.credit||0,r.net):0;r.cred=cred;const e=$('#sum');if(e){if(cred)e.insertAdjacentHTML('beforeend',`<div><span>Account credit applied</span><span>−${u(cred)}</span></div><div><b>Still to pay</b><b>${u(r.net-cred)}</b></div>`);const x=(+draft.paid||0)-(r.net-cred);if(x>0)e.insertAdjacentHTML('beforeend',`<div class="mut"><span>Extra paid, kept as client credit</span><span>${u(x)}</span></div>`)}return r});
+hook('calc',(o,a)=>{const r=o.apply(null,a),c=D.c[ph(draft.ph)],cred=draft.useCr&&c?Math.min(c.credit||0,r.net):0;r.cred=cred;const e=$('#sum');if(e){if(cred)e.insertAdjacentHTML('beforeend',`<div><span>Account credit applied</span><span>−${u(cred)}</span></div>`);const stillAfterCredit=Math.max(0,r.net-cred),paidNow=Math.min(Math.max(0,+draft.paid||0),stillAfterCredit),dueAfterPayment=Math.max(0,stillAfterCredit-(+draft.paid||0)),x=(+draft.paid||0)-stillAfterCredit;if(paidNow>0)e.insertAdjacentHTML('beforeend',`<div style="color:#14845d;font-weight:700"><span>Paid now</span><span>${u(paidNow)}</span></div>`);if(dueAfterPayment>0)e.insertAdjacentHTML('beforeend',`<div style="color:#d92d3a;font-weight:800"><span>Balance due</span><span>${u(dueAfterPayment)}</span></div>`);if(x>0)e.insertAdjacentHTML('beforeend',`<div class="mut" style="color:#14845d"><span>Extra paid, kept as client credit</span><span>${u(x)}</span></div>`)}return r});
 function ptc(v){const d=$('#ptd');if(v=='c'){d.style.display='block';d.focus()}else{d.style.display='none';draft.terms=+v}}
 hook('nx',(o,a)=>{const r=o.apply(null,a),sv=$('#sv');
 if(sv&&$('#pr')){sv.innerHTML=SV.map((s,i)=>[s,i]).sort((a,b)=>a[0][0].localeCompare(b[0][0])).map(([s,i])=>`<option value="${i}">${esc(s[0])} – ${u(s[1])}</option>`).join('');$('#pr').value=SV[sv.value][1];
@@ -2195,7 +2195,7 @@ vClientDetail=function(p){
   /* A balance sort should show genuinely outstanding balances only, never zero-balance orders. */
   var _rioOlBeforeBalance=ol;
   ol=function(){
-    if(orderSort==='balance'&&orderPayFilter==='all')orderPayFilter='unpaid';
+    if(orderSort==='balance')orderPayFilter='unpaid';
     _rioOlBeforeBalance();
   };
   /* Modern navigation iconography and responsive visual refresh. */
