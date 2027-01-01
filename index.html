@@ -825,72 +825,59 @@ initSubs();
 <script>
 function p6SetPreset(v){
   P6.presetV=v;
-  if(v!=='custom'&&typeof p6PresetRange==='function'){
-    var r=p6PresetRange(v);
-    if(r){P6.period=0;P6.customA=r.a;P6.customB=r.b;P6.cmpFrom=r.fStr;P6.cmpTo=r.tStr;}
-  }
+  if(v!=='custom'){var r=p6PresetRange(v);if(r){P6.customA=r.a;P6.customB=r.b;P6.fromStr=r.fStr;P6.toStr=r.tStr;}}
   vRep();
 }
-function p6SetCustomFrom(v){P6.cmpFrom=v;P6.presetV='custom';vRep();}
-function p6SetCustomTo(v){P6.cmpTo=v;P6.presetV='custom';vRep();}
+function p6SetCustomFrom(v){P6.fromStr=v;P6.presetV='custom';if(v)P6.customA=new Date(v+'T00:00:00').getTime();if(P6.toStr)P6.customB=new Date(P6.toStr+'T00:00:00').getTime()+864e5;vRep()}
+function p6SetCustomTo(v){P6.toStr=v;P6.presetV='custom';if(P6.fromStr)P6.customA=new Date(P6.fromStr+'T00:00:00').getTime();if(v)P6.customB=new Date(v+'T00:00:00').getTime()+864e5;vRep()}
+function p6SetCompareFrom(v){P6.cmpFrom=v;vRep()}
+function p6SetCompareTo(v){P6.cmpTo=v;vRep()}
 function p6PresetRange(v){
   var now=new Date(),f,t;
-  if(v==='today'){f=new Date(now.getFullYear(),now.getMonth(),now.getDate());t=new Date(f.getTime()+864e5-1);}
-  else if(v==='this_week'){var dow=now.getDay();f=new Date(now.getTime()-dow*864e5);f.setHours(0,0,0,0);t=new Date(f.getTime()+7*864e5-1);}
-  else if(v==='this_month'){f=new Date(now.getFullYear(),now.getMonth(),1);t=new Date(now.getFullYear(),now.getMonth()+1,0,23,59,59);}
-  else if(v==='last_month'){f=new Date(now.getFullYear(),now.getMonth()-1,1);t=new Date(now.getFullYear(),now.getMonth(),0,23,59,59);}
-  else if(v==='0'){f=new Date(0);t=new Date();}
-  else{var days=+v||30;f=new Date(now.getTime()-days*864e5);f.setHours(0,0,0,0);t=new Date();}
-  return{a:f.getTime(),b:t.getTime()+1,fStr:f.toISOString().slice(0,10),tStr:t.toISOString().slice(0,10)};
+  if(v==='today'){f=new Date(now.getFullYear(),now.getMonth(),now.getDate());t=new Date(f.getTime()+864e5-1)}
+  else if(v==='this_week'){f=new Date(now.getFullYear(),now.getMonth(),now.getDate()-now.getDay());t=new Date(f.getTime()+7*864e5-1)}
+  else if(v==='this_month'){f=new Date(now.getFullYear(),now.getMonth(),1);t=new Date(now.getFullYear(),now.getMonth()+1,0,23,59,59,999)}
+  else if(v==='last_month'){f=new Date(now.getFullYear(),now.getMonth()-1,1);t=new Date(now.getFullYear(),now.getMonth(),0,23,59,59,999)}
+  else if(v==='0'){f=new Date(2000,0,1);t=now}
+  else{var days=+v||30;f=new Date(now.getTime()-(days-1)*864e5);f.setHours(0,0,0,0);t=new Date(now.getFullYear(),now.getMonth(),now.getDate(),23,59,59,999)}
+  function fmt(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+  return{a:f.getTime(),b:t.getTime()+1,fStr:fmt(f),tStr:fmt(t)}
 }
 function p6Run(){
-  var v=P6.presetV||'30';
-  if(v!=='custom'){var r=p6PresetRange(v);if(r){P6.customA=r.a;P6.customB=r.b;P6.cmpFrom=r.fStr;P6.cmpTo=r.tStr;}}
-  vRep();
+  if(P6.presetV!=='custom'){var r=p6PresetRange(P6.presetV||'30');if(r){P6.customA=r.a;P6.customB=r.b;P6.fromStr=r.fStr;P6.toStr=r.tStr}}
+  else if(P6.fromStr&&P6.toStr){P6.customA=new Date(P6.fromStr+'T00:00:00').getTime();P6.customB=new Date(P6.toStr+'T00:00:00').getTime()+864e5}
+  vRep()
 }
 function buildPeriodBar(){
-  var selV=P6.presetV||'30';
-  var presets=['today|Today','this_week|This Week','this_month|This Month','last_month|Previous Month','30|Last 30 Days','90|Last 90 Days','0|All Time','custom|Custom Range'];
-  var opts=presets.map(function(p){var pv=p.split('|')[0],pl=p.split('|')[1];return'<option value="'+pv+'"'+(selV===pv?' selected':'')+'>'+pl+'</option>'}).join('');
-  var fromVal=P6.cmpFrom||'',toVal=P6.cmpTo||'';
-  var cmpOpts=['none|None','prev|Previous period','custom|Custom period'].map(function(p){var pv=p.split('|')[0],pl=p.split('|')[1];return'<option value="'+pv+'"'+(P6.cmpMode===pv?' selected':'')+'>'+pl+'</option>'}).join('');
-  return'<div class="card" style="padding:14px 16px;margin-bottom:10px">'+
-    '<div style="font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Date Range</div>'+
-    '<select onchange="p6SetPreset(this.value)" style="width:100%;margin-bottom:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:14px">'+opts+'</select>'+
-    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">'+
-    '<div><div style="font-size:12px;color:var(--mut);margin-bottom:4px">From Date</div>'+
-    '<input type="date" value="'+fromVal+'" onchange="p6SetCustomFrom(this.value)" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:14px"></div>'+
-    '<div><div style="font-size:12px;color:var(--mut);margin-bottom:4px">To Date</div>'+
-    '<input type="date" value="'+toVal+'" onchange="p6SetCustomTo(this.value)" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:14px"></div>'+
-    '</div>'+
-    '<div style="border-top:1px solid var(--line);margin:12px 0"></div>'+
-    '<div style="font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Compare</div>'+
-    '<select onchange="P6.cmpMode=this.value;vRep()" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:14px;margin-bottom:12px">'+cmpOpts+'</select>'+
-    '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
-    '<button class="p" style="flex:1;padding:12px 0;font-size:14px;font-weight:600;border-radius:10px" onclick="p6Run()">Run Report</button>'+
-    '<button class="g" style="padding:10px 16px;font-size:13px;border-radius:10px" onclick="exportPDF()">Print</button>'+
-    '</div>'+
-    '</div>';
+  var selV=P6.presetV||'30',presets=['today|Today','this_week|This Week','this_month|This Month','last_month|Previous Month','30|Last 30 Days','90|Last 90 Days','0|All Time','custom|Custom Range'];
+  var opts=presets.map(function(p){var a=p.split('|');return'<option value="'+a[0]+'"'+(selV===a[0]?' selected':'')+'>'+a[1]+'</option>'}).join('');
+  var compareOpts=['none|No comparison','prev|Previous period','custom|Custom date range'].map(function(p){var a=p.split('|');return'<option value="'+a[0]+'"'+(P6.cmpMode===a[0]?' selected':'')+'>'+a[1]+'</option>'}).join('');
+  var compareDates=P6.cmpMode==='custom'?'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0"><div><label>Compare from</label><input type="date" value="'+(P6.cmpFrom||'')+'" onchange="p6SetCompareFrom(this.value)" style="width:100%"></div><div><label>Compare to</label><input type="date" value="'+(P6.cmpTo||'')+'" onchange="p6SetCompareTo(this.value)" style="width:100%"></div></div>':'';
+  return'<div class="card" style="padding:14px 16px;margin-bottom:10px"><b>Reporting period</b>'+
+    '<select onchange="p6SetPreset(this.value)" style="width:100%;margin:8px 0 12px;padding:10px">'+opts+'</select>'+
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label>From date</label><input type="date" value="'+(P6.fromStr||'')+'" onchange="p6SetCustomFrom(this.value)" style="width:100%"></div><div><label>To date</label><input type="date" value="'+(P6.toStr||'')+'" onchange="p6SetCustomTo(this.value)" style="width:100%"></div></div>'+
+    '<div style="border-top:1px solid var(--line);margin:12px 0"></div><b>Compare with</b><select onchange="P6.cmpMode=this.value;vRep()" style="width:100%;margin:8px 0">'+compareOpts+'</select>'+compareDates+
+    '<div class="mut" style="margin:4px 0 12px">'+(P6.cmpMode==='prev'?'Compares the immediately preceding period of equal length.':P6.cmpMode==='custom'?'Choose an independent comparison range above.':'Choose a comparison to see changes.')+'</div>'+
+    '<div class="row2"><button class="p" style="flex:1" onclick="p6Run()">Apply report</button><button class="g" onclick="exportPDF()">Print</button></div></div>'
 }
 </script>
 <script>
 /* ===== PHASE 6: ANALYTICS, P&L, CHARTS, FORECASTS ===== */
 
 // ---- period helpers ----
-var P6={period:30,cmpMode:'none',cmpFrom:'',cmpTo:'',presetV:'30',customA:Date.now()-30*864e5,customB:Date.now()+1,tab:'overview'};
+var _p6Initial=p6PresetRange('30'); var P6={period:30,cmpMode:'none',cmpFrom:'',cmpTo:'',presetV:'30',customA:_p6Initial.a,customB:_p6Initial.b,fromStr:_p6Initial.fStr,toStr:_p6Initial.tStr,tab:'overview'};
 var DAY6=864e5;
 function p6Range(){
-  if(P6.customA!==undefined&&P6.customA>0)return{a:P6.customA,b:P6.customB||Date.now()+1};
-  var now=Date.now(),a=P6.period?now-P6.period*DAY6:0;
-  return{a:a,b:now+1};
+  var a=Number(P6.customA),b=Number(P6.customB);
+  if(!a||!b||b<=a){var r=p6PresetRange(P6.presetV||'30');a=r.a;b=r.b;P6.customA=a;P6.customB=b;P6.fromStr=r.fStr;P6.toStr=r.tStr}
+  return{a:a,b:b}
 }
 function p6CmpRange(a,b){
   if(P6.cmpMode==='prev'){var len=b-a;return{a:a-len,b:a}}
-  if(P6.cmpMode==='custom'&&P6.cmpFrom&&P6.cmpTo)
-    return{a:new Date(P6.cmpFrom+'T00:00:00+03:00').getTime(),b:new Date(P6.cmpTo+'T23:59:59+03:00').getTime()}
-  return null;
+  if(P6.cmpMode==='custom'&&P6.cmpFrom&&P6.cmpTo){var f=new Date(P6.cmpFrom+'T00:00:00'),t=new Date(P6.cmpTo+'T00:00:00');if(isNaN(f.getTime())||isNaN(t.getTime())||t<f)return null;return{a:f.getTime(),b:t.getTime()+864e5}}
+  return null
 }
-function p6Label(){return P6.period?'Last '+P6.period+' days':'All time'}
+function p6Label(){return P6.fromStr&&P6.toStr?P6.fromStr+' to '+P6.toStr:(P6.period?'Last '+P6.period+' days':'Selected period')}
 function ld6(t){return new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}
 function chg(a,b){if(!b)return'';var d=Math.round((a-b)/b*100);return'<span style="color:'+(d>=0?'var(--ok)':'#e5484d')+'"> '+(d>=0?'▲':'▼')+Math.abs(d)+'%</span>'}
 
