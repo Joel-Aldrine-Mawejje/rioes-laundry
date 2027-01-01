@@ -1818,16 +1818,13 @@ vClientDetail=function(p){
       '<div class="row2" style="margin-top:12px"><button class="p" style="flex:1" onclick="p6Run()">Apply report</button><button class="g" onclick="exportPDF()">Print</button></div></div>';
   };
 
-  /* Orders: payment filters and pagination, without user-controlled sorting. */
-  var orderPayFilter='all',orderPage=0,orderPageSize=20;
+  /* Orders: restore the original all-orders list with search and stage chips. */
+  var orderPayFilter='all';
   vOrders=function(){
     $('#view').innerHTML='<h2>Orders</h2>'+
-      '<input id="orderSearch" placeholder="Search client, phone or order number" value="'+htmlSafe(q)+'" oninput="q=this.value;orderPage=0;ol()" style="margin-bottom:10px">'+
-      '<div class="card" style="padding:12px"><label>Order stage</label><select id="orderStage" onchange="f=this.value;orderPage=0;ol()" style="width:100%">'+
-      ['All'].concat(S).map(function(x){return '<option value="'+x+'"'+(f===x?' selected':'')+'>'+x+'</option>';}).join('')+
-      '</select><label>Payment status</label><select onchange="orderPayFilter=this.value;orderPage=0;ol()" style="width:100%">'+
-      [['all','All payment statuses'],['unpaid','Unpaid / balance due'],['paid','Fully paid']].map(function(x){return '<option value="'+x[0]+'"'+(orderPayFilter===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+
-      '</select></div><div id="orderSummary" class="mut" style="margin:8px 2px"></div><div id="ol" class="cols"></div><div id="orderPages" class="row2"></div>';
+      '<input id="orderSearch" placeholder="Search client, phone or order number" value="'+htmlSafe(q)+'" oninput="q=this.value;ol()" style="margin-bottom:10px">'+
+      '<div class="chips">'+['All'].concat(S).map(function(x){return '<button class="chip '+(f===x?'on':'')+'" onclick="f='+JSON.stringify(x)+';vOrders()">'+htmlSafe(x)+'</button>';}).join('')+'</div>'+
+      '<div id="ol" class="cols"></div>';
     ol();clk();
   };
   ol=function(){
@@ -1840,13 +1837,7 @@ vClientDetail=function(p){
       return matchesStage&&matchesPay&&matchesText;
     });
     r.sort(function(a,b){return b.t-a.t;});
-    var total=r.length,pages=Math.max(1,Math.ceil(total/orderPageSize));
-    orderPage=Math.min(orderPage,pages-1);
-    var shown=r.slice(orderPage*orderPageSize,(orderPage+1)*orderPageSize);
-    var host=$('#ol');if(host)host.innerHTML=shown.map(oc).join('')||'<div class="card mut">No orders match these filters.</div>';
-    var summary=$('#orderSummary');if(summary)summary.textContent=total?'Showing '+(orderPage*orderPageSize+1)+'–'+Math.min((orderPage+1)*orderPageSize,total)+' of '+total+' orders':'0 orders';
-    var pagesEl=$('#orderPages');
-    if(pagesEl)pagesEl.innerHTML='<button class="g" '+(orderPage===0?'disabled':'')+' onclick="orderPage=Math.max(0,orderPage-1);ol()">← Previous</button><span class="mut" style="align-self:center">Page '+(orderPage+1)+' of '+pages+'</span><button class="g" '+(orderPage>=pages-1?'disabled':'')+' onclick="orderPage=Math.min('+(pages-1)+',orderPage+1);ol()">Next →</button>';
+    var host=$('#ol');if(host)host.innerHTML=r.map(oc).join('')||'<div class="card mut">Nothing matches. Either a clean search or a very quiet day.</div>';
   };
 
   /* Received date is system-stamped at creation. Editing remains in Edit Order. */
@@ -1878,18 +1869,11 @@ vClientDetail=function(p){
     return h;
   };
 
-  /* Clients: searchable, paginated list. Existing client detail and edit forms remain. */
-  var clientPage=0,clientPageSize=20;
+  /* Clients: restore the original all-clients list. */
   var _rioVcust=vCust;
   vCust=function(){
     _rioVcust();
     if(cliDet)return;
-    var list=$('#cl');if(!list)return;
-    var ctr=$('#clientControls');
-    if(!ctr){
-      list.insertAdjacentHTML('beforebegin','<div id="clientControls" class="card" style="padding:12px"><div><label>Clients per page</label><select onchange="clientPageSize=+this.value;clientPage=0;cl()" style="width:100%"><option value="10">10</option><option value="20" selected>20</option><option value="50">50</option></select></div><div id="clientSummary" class="mut" style="margin-top:8px"></div></div>');
-      ctr=$('#clientControls');
-    }
     cl();
   };
   cl=function(){
@@ -1907,10 +1891,7 @@ vClientDetail=function(p){
       return {orders:orders.length,last:ts.length?Math.max.apply(null,ts):0,first:ts.length?Math.min.apply(null,ts):0,unpaid:unpaid,spent:orders.reduce(function(a,o){return a+(+o.net||0)},0)};
     }
     arr.sort(function(a,b){return String(a[1].name||'').localeCompare(String(b[1].name||''));});
-    var total=arr.length,pages=Math.max(1,Math.ceil(total/clientPageSize));
-    clientPage=Math.min(clientPage,pages-1);
-    var shown=arr.slice(clientPage*clientPageSize,(clientPage+1)*clientPageSize);
-    host.innerHTML=shown.map(function(pair){
+    host.innerHTML=arr.map(function(pair){
       var p=pair[0],c=pair[1],m=metrics(p,c);
       return '<div class="card"><div class="row"><b style="cursor:pointer;color:var(--sky2)" onclick="cliDet=\''+p+'\';render()">'+htmlSafe(c.name||'Unnamed client')+'</b><span class="tag">'+m.orders+' orders</span></div>'+
         '<div class="mut">+'+htmlSafe(p)+' · Last order: '+(m.last?dateLabel(m.last):'Never')+'</div>'+
@@ -1919,10 +1900,6 @@ vClientDetail=function(p){
         (isO()?'<button class="g" onclick="editC(\''+p+'\')">Edit</button><button class="g" onclick="delC(\''+p+'\')">'+(rm===p?'Tap again to remove':'Remove client')+'</button>':'')+
         '</div></div>';
     }).join('')||'<div class="card mut">No clients match this search or filter.</div>';
-    var summary=$('#clientSummary');
-    if(summary)summary.textContent=total?'Showing '+(clientPage*clientPageSize+1)+'–'+Math.min((clientPage+1)*clientPageSize,total)+' of '+total+' clients':'0 clients';
-    var old=$('#clientPages');if(old)old.remove();
-    host.insertAdjacentHTML('afterend','<div id="clientPages" class="row2"><button class="g" '+(clientPage===0?'disabled':'')+' onclick="clientPage=Math.max(0,clientPage-1);cl()">← Previous</button><span class="mut" style="align-self:center">Page '+(clientPage+1)+' of '+pages+'</span><button class="g" '+(clientPage>=pages-1?'disabled':'')+' onclick="clientPage=Math.min('+(pages-1)+',clientPage+1);cl()">Next →</button></div>');
   };
 
   /* Reach: a focused contact queue with persistent dismiss controls. */
