@@ -848,7 +848,16 @@ function p6PresetRange(v){
 }
 function p6Run(){
   var v=P6.presetV||'30';
-  if(v!=='custom'){var r=p6PresetRange(v);if(r){P6.customA=r.a;P6.customB=r.b;P6.cmpFrom=r.fStr;P6.cmpTo=r.tStr;}}
+  if(v==='custom'){
+    if(!P6.cmpFrom||!P6.cmpTo){toast('Choose both From and To dates');return;}
+    var partsA=P6.cmpFrom.split('-').map(Number),partsB=P6.cmpTo.split('-').map(Number);
+    var from=new Date(partsA[0],partsA[1]-1,partsA[2]),to=new Date(partsB[0],partsB[1]-1,partsB[2]);
+    if(!isFinite(from.getTime())||!isFinite(to.getTime())||to<from){toast('To Date must be on or after From Date');return;}
+    P6.customA=from.getTime();P6.customB=new Date(to.getFullYear(),to.getMonth(),to.getDate()+1).getTime();
+  }else{
+    var r=p6PresetRange(v);
+    if(r){P6.period=0;P6.customA=r.a;P6.customB=r.b;P6.cmpFrom=r.fStr;P6.cmpTo=r.tStr;}
+  }
   vRep();
 }
 function buildPeriodBar(){
