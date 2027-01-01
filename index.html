@@ -286,18 +286,27 @@ render();initDb();initCfg();
 NAV.splice(5,0,['reach','📣','Reach']);
 WA.weekly=WA.weekly||'Hi {name}, new week at Rioes Laundry! Send us your laundry and we’ll return it fresh and ready. Reply here or drop by to place your order.';
 let rx={};
-function suggest(){const now=Date.now(),act=new Set(D.o.filter(o=>o.st!='Collected').map(o=>o.ph)),R=[];
-Object.entries(D.c).forEach(([p,c])=>{const ts=D.o.filter(o=>o.ph==p).map(o=>o.t).sort((a,b)=>a-b);if(!ts.length||act.has(p)||(c.wk&&now-c.wk<6*DAY))return;
-const gaps=ts.slice(1).map((t,i)=>(t-ts[i])/DAY),gap=gaps.length?Math.max(5,gaps.reduce((a,b)=>a+b,0)/gaps.length):14,days=(now-ts[ts.length-1])/DAY,over=days-gap;
-if(over>=-2)R.push({p,c,gap:Math.round(gap),days:Math.floor(days),over:Math.round(over)})});
-return R.sort((a,b)=>b.over-a.over)}
+function suggest(){
+  var now=Date.now(),act=new Set(D.o.filter(function(o){return o.st!=='Collected'}).map(function(o){return o.ph})),R=[],dismissed=typeof rioReachDismissed==='object'?rioReachDismissed:{};
+  Object.entries(D.c).forEach(function(pair){
+    var p=pair[0],c=pair[1];if(dismissed[p])return;
+    var ts=D.o.filter(function(o){return o.ph===p}).map(function(o){return o.t}).sort(function(a,b){return a-b});
+    if(!ts.length||act.has(p)||(c.wk&&now-c.wk<6*DAY))return;
+    var gaps=ts.slice(1).map(function(t,i){return(t-ts[i])/DAY}),gap=gaps.length?Math.max(5,gaps.reduce(function(a,b){return a+b},0)/gaps.length):14;
+    var days=(now-ts[ts.length-1])/DAY,over=days-gap;if(over>=-2)R.push({p:p,c:c,gap:Math.round(gap),days:Math.floor(days),over:Math.round(over)});
+  });
+  return R.sort(function(a,b){return b.over-a.over});
+}
 function markW(p){D.c[p].wk=Date.now();save();setTimeout(render,400)}
 function cpy(t){try{navigator.clipboard.writeText(t).then(()=>toast('Copied'),()=>toast('Copy blocked by browser'))}catch(e){toast('Copy blocked by browser')}}
-function vReach(){const L=suggest(),sel=L.filter(x=>!rx[x.p]),nx=sel[0],txt=x=>fill(WA.weekly,{name:x.c.name});
-$('#view').innerHTML=`<h2>This week’s reach-out</h2><div class="card"><b>Weekly message</b><div class="mut">Use {name} for the client’s name. Edits save automatically.</div><textarea rows="4" onchange="WA.weekly=this.value;cs();vReach()">${esc(WA.weekly)}</textarea>
-</div>
-${nx?`<a class="g pr" href="${wl(nx.p,txt(nx))}" target="_blank" rel="noopener" onclick="markW('${nx.p}')">Send to next client (${sel.length} left): ${esc(nx.c.name)}</a>`:'<div class="card mut">Everyone due this week has been contacted. Go and fold something.</div>'}
-<h2 style="margin-top:16px">Who to contact (${L.length})</h2><div class="cols">${L.map(x=>`<div class="card"><div class="row"><label class="ck" style="margin:0"><input type="checkbox" ${rx[x.p]?'':'checked'} onchange="rx['${x.p}']=!this.checked;vReach()"> <b>${esc(x.c.name)}</b></label><span class="tag">${x.over>0?x.over+' days overdue':'due soon'}</span></div><div class="mut">Usually orders every ~${x.gap} days • last order ${x.days} days ago</div><div class="row2"><a class="g" href="${wl(x.p,txt(x))}" target="_blank" rel="noopener" onclick="markW('${x.p}')">Send</a></div></div>`).join('')||'<div class="card mut">Nobody is due yet. Place a few orders and the pattern shows up.</div>'}</div>`}
+function vReach(){
+  var L=suggest(),sel=L.filter(function(x){return !rx[x.p]}),nx=sel[0],txt=function(x){return fill(WA.weekly,{name:x.c.name})};
+  $('#view').innerHTML='<h2>Reach</h2>'+
+    '<div class="card"><b>Weekly message</b><div class="mut">Use {name} for personalisation. Changes save automatically.</div><textarea rows="4" onchange="WA.weekly=this.value;cs();vReach()">'+esc(WA.weekly)+'</textarea></div>'+
+    (nx?'<div class="card" style="border-color:var(--sky)"><b>Next recommended contact</b><div class="row"><span>'+esc(nx.c.name)+'</span><span class="tag">'+(nx.over>0?nx.over+' days overdue':'due soon')+'</span></div><div class="mut">Usually orders every ~'+nx.gap+' days • last order '+nx.days+' days ago</div><div class="row2"><a class="p" href="'+wl(nx.p,txt(nx))+'" target="_blank" rel="noopener" onclick="markW(\''+nx.p+'\')">Send next message</a><button class="g" onclick="dismissReach(&quot;'+encodeURIComponent(nx.p)+'&quot;)">Dismiss</button></div></div>':'<div class="card mut">No active reach-out suggestions. Dismissed contacts remain in your client records.</div>')+
+    '<h3 style="margin:14px 0 8px">Recommended contacts ('+L.length+')</h3><div class="cols">'+
+    (L.map(function(x){return'<div class="card"><div class="row"><b>'+esc(x.c.name)+'</b><span class="tag">'+(x.over>0?x.over+' days overdue':'due soon')+'</span></div><div class="mut">Usually orders every ~'+x.gap+' days • last order '+x.days+' days ago</div><div class="row2"><a class="g" href="'+wl(x.p,txt(x))+'" target="_blank" rel="noopener" onclick="markW(\''+x.p+'\')">Send</a><button class="g" onclick="dismissReach(&quot;'+encodeURIComponent(x.p)+'&quot;)">Dismiss</button></div></div>'}).join('')||'<div class="card mut">No clients currently need a reach-out.</div>')+'</div>';
+}
 function render(){D.o.forEach(o=>{if(!S.includes(o.st))o.st='Processing'});nav();ROUTE(V)}
 render();
 </script>
@@ -921,26 +930,20 @@ function p6SubRev(from,to){
 
 // ---- lapsed client detection ----
 function lapsedClients(){
-  var now=Date.now(),results=[];
+  var now=Date.now(),results=[],dismissed=typeof rioLapsedDismissed==='object'?rioLapsedDismissed:{};
   Object.keys(D.c).forEach(function(p){
-    var c=D.c[p];
-    var orders=D.o.filter(function(o){return o.ph===p}).sort(function(a,b){return a.t-b.t});
+    if(dismissed[p])return;
+    var c=D.c[p],orders=D.o.filter(function(o){return o.ph===p}).sort(function(a,b){return a.t-b.t});
     if(orders.length<2)return;
-    var gaps=[];
-    for(var i=1;i<orders.length;i++)gaps.push((orders[i].t-orders[i-1].t)/DAY6);
-    var avgGap=gaps.reduce(function(a,g){return a+g},0)/gaps.length;
-    var lastOrder=orders[orders.length-1];
-    var daysSince=(now-lastOrder.t)/DAY6;
-    var overdue=daysSince-avgGap;
+    var gaps=[];for(var i=1;i<orders.length;i++)gaps.push((orders[i].t-orders[i-1].t)/DAY6);
+    var avgGap=gaps.reduce(function(a,g){return a+g},0)/gaps.length,lastOrder=orders[orders.length-1],daysSince=(now-lastOrder.t)/DAY6,overdue=daysSince-avgGap;
     var active=D.o.some(function(o){return o.ph===p&&o.st!=='Collected'});
-    if(overdue>5&&!active){
-      results.push({p:p,c:c,avgGap:Math.round(avgGap),daysSince:Math.round(daysSince),overdue:Math.round(overdue),lastOrder:lastOrder,orders:orders.length});
-    }
+    if(overdue>5&&!active)results.push({p:p,c:c,avgGap:Math.round(avgGap),daysSince:Math.round(daysSince),overdue:Math.round(overdue),lastOrder:lastOrder,orders:orders.length});
   });
   return results.sort(function(a,b){return b.overdue-a.overdue});
 }
 
-// ---- simple 4-week forecast ----
+// ---- simple 4-week forecast ----// ---- simple 4-week forecast ----
 function forecast(){
   var now=Date.now(),weeks=[],activeWeeks=0;
   for(var w=12;w>=1;w--){
@@ -2011,6 +2014,14 @@ vNew=function(){
     }
   },30);
 };
+</script>
+<script>
+function rioLoadDismissed(key){try{return JSON.parse(localStorage.getItem(key)||'[]').reduce(function(o,v){o[v]=1;return o},{})}catch(e){return{}}}
+function rioSaveDismissed(key,obj){try{localStorage.setItem(key,JSON.stringify(Object.keys(obj)))}catch(e){}}
+var rioReachDismissed=rioLoadDismissed('rioes_reach_dismissed_v1');
+var rioLapsedDismissed=rioLoadDismissed('rioes_lapsed_dismissed_v1');
+function dismissReach(encoded){var p=decodeURIComponent(encoded);rioReachDismissed[p]=1;rioSaveDismissed('rioes_reach_dismissed_v1',rioReachDismissed);vReach()}
+function dismissLapsed(encoded){var p=decodeURIComponent(encoded);rioLapsedDismissed[p]=1;rioSaveDismissed('rioes_lapsed_dismissed_v1',rioLapsedDismissed);vRep()}
 </script>
 </body></html>
 <script>
