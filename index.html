@@ -1833,7 +1833,7 @@ vClientDetail=function(p){
     ol();clk();
   };
   ol=function(){
-    var t=(q||'').toLowerCase().replace(/^rl(?=\\d)/,'');
+    var t=(q||'').toLowerCase().replace(/^rl(?=\d)/,'');
     var r=D.o.filter(function(o){
       var matchesStage=f==='All'||o.st===f;
       var b=Math.max(0,bal(o));
@@ -1931,11 +1931,11 @@ vClientDetail=function(p){
     var shown=arr.slice(clientPage*clientPageSize,(clientPage+1)*clientPageSize);
     host.innerHTML=shown.map(function(pair){
       var p=pair[0],c=pair[1],m=metrics(p,c);
-      return '<div class="card"><div class="row"><b style="cursor:pointer;color:var(--sky2)" onclick="cliDet=\\''+p+'\\';render()">'+htmlSafe(c.name||'Unnamed client')+'</b><span class="tag">'+m.orders+' orders</span></div>'+
+      return '<div class="card"><div class="row"><b style="cursor:pointer;color:var(--sky2)" onclick="cliDet=\''+p+'\';render()">'+htmlSafe(c.name||'Unnamed client')+'</b><span class="tag">'+m.orders+' orders</span></div>'+
         '<div class="mut">+'+htmlSafe(p)+' · Last order: '+(m.last?dateLabel(m.last):'Never')+'</div>'+
         '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-top:8px"><div class="stat">Total spent<b>'+money(m.spent)+'</b></div><div class="stat">Loyalty points<b>'+(+c.pts||0)+'</b></div><div class="stat">Balance due<b style="color:'+(m.unpaid?'#e5484d':'var(--ok)')+'">'+money(m.unpaid)+'</b></div></div>'+
         '<div class="row2"><a class="g" href="'+wl(p,'Hello '+String(c.name||'').replace(/'/g,'')+', you have '+(+c.pts||0)+' loyalty points at Rioes Laundry. Bring your next load and redeem them!')+'" target="_blank" rel="noopener">Points reminder</a>'+
-        (isO()?'<button class="g" onclick="editC(\\''+p+'\\')">Edit</button><button class="g" onclick="delC(\\''+p+'\\')">'+(rm===p?'Tap again to remove':'Remove client')+'</button>':'')+
+        (isO()?'<button class="g" onclick="editC(\''+p+'\')">Edit</button><button class="g" onclick="delC(\''+p+'\')">'+(rm===p?'Tap again to remove':'Remove client')+'</button>':'')+
         '</div></div>';
     }).join('')||'<div class="card mut">No clients match this search or filter.</div>';
     var summary=$('#clientSummary');
@@ -1957,11 +1957,11 @@ vClientDetail=function(p){
     var cards=L.map(function(x){
       return '<div class="card"><div class="row"><b>'+htmlSafe(x.c.name)+'</b><span class="tag">'+(x.over>0?x.over+' days overdue':'Due soon')+'</span></div>'+
         '<div class="mut">Usual order cycle: about '+x.gap+' days · Last order '+x.days+' days ago</div>'+
-        '<div class="row2"><a class="p" href="'+wl(x.p,txt(x))+'" target="_blank" rel="noopener" onclick="markW(\\''+x.p+'\\')">Open WhatsApp</a><button class="g" onclick="dismissReach(\\''+x.p+'\\')">Dismiss reminder</button></div></div>';
+        '<div class="row2"><a class="p" href="'+wl(x.p,txt(x))+'" target="_blank" rel="noopener" onclick="markW(\''+x.p+'\')">Open WhatsApp</a><button class="g" onclick="dismissReach(\''+x.p+'\')">Dismiss reminder</button></div></div>';
     }).join('');
     $('#view').innerHTML='<h2>Reach</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))"><div class="stat">Due to contact<b>'+L.length+'</b></div><div class="stat">Overdue<b>'+L.filter(function(x){return x.over>0}).length+'</b></div><div class="stat">Dismissed<b>'+Object.keys(reachDismissed).length+'</b></div></div>'+
       '<div class="card"><b>Weekly message template</b><div class="mut">Use {name} for the client name. Changes are saved to your settings.</div><textarea rows="4" onchange="WA.weekly=this.value;cs();vReach()" style="width:100%;margin-top:8px">'+htmlSafe(WA.weekly)+'</textarea><div class="row2"><button class="g" onclick="restoreReach()">Restore dismissed reminders</button></div></div>'+
-      (next?'<div class="card" style="border:1px solid var(--sky)"><b>Next suggested contact</b><div style="margin:6px 0 10px">'+htmlSafe(next.c.name)+' · '+next.days+' days since last order</div><a class="p" href="'+wl(next.p,txt(next))+'" target="_blank" rel="noopener" onclick="markW(\\''+next.p+'\\')">Contact next client ('+sel.length+' remaining)</a></div>':'')+
+      (next?'<div class="card" style="border:1px solid var(--sky)"><b>Next suggested contact</b><div style="margin:6px 0 10px">'+htmlSafe(next.c.name)+' · '+next.days+' days since last order</div><a class="p" href="'+wl(next.p,txt(next))+'" target="_blank" rel="noopener" onclick="markW(\''+next.p+'\')">Contact next client ('+sel.length+' remaining)</a></div>':'')+
       '<h3 style="margin:16px 0 8px">Contact queue</h3><div class="cols">'+(cards||'<div class="card mut">No clients are due for a reach-out right now.</div>')+'</div>';
   };
 
@@ -1979,7 +1979,7 @@ vClientDetail=function(p){
     var groups={};T.forEach(function(x){var k=String(x[0]||'Other');(groups[k]=groups[k]||[]).push(x);});
     var keys=Object.keys(groups).sort(function(a,b){return a.localeCompare(b);});
     $('#view').innerHTML='<h2>Tasks</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))"><div class="stat">Open reminders<b>'+T.length+'</b></div><div class="stat">Task groups<b>'+keys.length+'</b></div></div>'+
-      '<div class="row2"><button class="g" onclick="restoreTasks()">Restore dismissed tasks</button><button class="g" onclick="document.querySelectorAll(\\'#taskGroups details\\').forEach(function(x){x.open=true})">Expand all</button><button class="g" onclick="document.querySelectorAll(\\'#taskGroups details\\').forEach(function(x){x.open=false})">Collapse all</button></div>'+
+      '<div class="row2"><button class="g" onclick="restoreTasks()">Restore dismissed tasks</button><button class="g" onclick="document.querySelectorAll(\'#taskGroups details\').forEach(function(x){x.open=true})">Expand all</button><button class="g" onclick="document.querySelectorAll(\'#taskGroups details\').forEach(function(x){x.open=false})">Collapse all</button></div>'+
       '<div id="taskGroups">'+(keys.map(function(k,i){
         var items=groups[k];
         return '<details class="card" '+(i===0?'open':'')+'><summary style="cursor:pointer;font-weight:700;padding:4px 0">'+htmlSafe(k)+' <span class="tag">'+items.length+'</span></summary>'+
@@ -2014,7 +2014,7 @@ vClientDetail=function(p){
 
   function reportShell(body){
     var tabs=[['overview','Overview'],['pl','P&L'],['charts','Analytics'],['lapsed','Lapsed clients'],['forecast','Forecast']];
-    return '<h2>Reports</h2>'+buildPeriodBar()+'<div class="chips" style="margin-bottom:12px">'+tabs.map(function(t){return '<button class="chip '+(P6.tab===t[0]?'on':'')+'" onclick="P6.tab=\\''+t[0]+'\\';vRep()">'+t[1]+'</button>';}).join('')+'</div>'+body;
+    return '<h2>Reports</h2>'+buildPeriodBar()+'<div class="chips" style="margin-bottom:12px">'+tabs.map(function(t){return '<button class="chip '+(P6.tab===t[0]?'on':'')+'" onclick="P6.tab=\''+t[0]+'\';vRep()">'+t[1]+'</button>';}).join('')+'</div>'+body;
   }
   function addCanvasChart(id,type,labels,datasets,options){
     var el=document.getElementById(id);if(!el||typeof Chart==='undefined')return;
@@ -2094,7 +2094,7 @@ vClientDetail=function(p){
     $('#view').innerHTML=reportShell(
       '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))"><div class="stat">Revenue earned<b>'+money(totalRev)+'</b><div class="mut">'+(prev?delta(totalRev,prev.rev+p6SubRev(cr.a,cr.b)):'Selected period')+'</div></div><div class="stat">Cash collected<b>'+money(cur.cash)+'</b><div class="mut">'+cur.n+' orders</div></div><div class="stat">Average order value<b>'+money(cur.aov)+'</b></div><div class="stat">Approved expenses<b>'+money(exp.total)+'</b></div><div class="stat">Gross result<b style="color:'+(gross>=0?'var(--ok)':'#e5484d')+'">'+money(gross)+'</b></div><div class="stat">Unpaid balance<b>'+money(cur.owed)+'</b></div></div>'+
       '<div class="card"><b>Business insights</b><div class="mut">These observations use the selected reporting period and available order/payment records.</div>'+insights.map(function(x){return '<div style="border-top:1px solid var(--line);padding:11px 0"><b style="color:'+x[2]+'">'+htmlSafe(x[0])+'</b><div style="margin-top:4px">'+htmlSafe(x[1])+'</div></div>';}).join('')+'</div>'+
-      '<div class="card"><b>Next useful checks</b><div class="lines"><div><span>Orders fully paid</span><b>'+paidOrders+' / '+orders.length+'</b></div><div><span>Repeat clients in period</span><b>'+cur.ret+'</b></div><div><span>New clients in period</span><b>'+cur.nw+'</b></div><div><span>Revenue by service</span><span>'+Object.keys(cur.S).length+' services</span></div></div><div class="row2"><button class="p" onclick="P6.tab=\\'charts\\';vRep()">Open analytics</button><button class="g" onclick="P6.tab=\\'forecast\\';vRep()">View forecast</button></div></div>');
+      '<div class="card"><b>Next useful checks</b><div class="lines"><div><span>Orders fully paid</span><b>'+paidOrders+' / '+orders.length+'</b></div><div><span>Repeat clients in period</span><b>'+cur.ret+'</b></div><div><span>New clients in period</span><b>'+cur.nw+'</b></div><div><span>Revenue by service</span><span>'+Object.keys(cur.S).length+' services</span></div></div><div class="row2"><button class="p" onclick="P6.tab=\'charts\';vRep()">Open analytics</button><button class="g" onclick="P6.tab=\'forecast\';vRep()">View forecast</button></div></div>');
   }
   var _rioReportsOld=vRep;
   vRep=function(){
@@ -2105,7 +2105,7 @@ vClientDetail=function(p){
     else if(P6.tab==='lapsed'){
       var L=lapsedClients().filter(function(x){return !lapsedDismissed[x.p+'|'+x.lastOrder.t];});
       $('#view').innerHTML=reportShell('<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))"><div class="stat">Clients to win back<b>'+L.length+'</b></div><div class="stat">Dismissed reminders<b>'+Object.keys(lapsedDismissed).length+'</b></div></div><div class="row2"><button class="g" onclick="restoreLapsed()">Restore dismissed reminders</button></div>'+
-        (L.map(function(x){return '<div class="card"><div class="row"><b>'+htmlSafe(x.c.name)+'</b><span class="tag">'+x.overdue+' days overdue</span></div><div class="mut">Usually orders every ~'+x.avgGap+' days · Last order '+x.daysSince+' days ago · '+x.orders+' orders recorded</div><div class="row2"><a class="p" href="'+wl(x.p,'Hello '+String(x.c.name||'').replace(/'/g,'')+', we miss you at Rioes Laundry! It has been '+x.daysSince+' days since your last order. We would love to help with your next load.')+'" target="_blank" rel="noopener">Open WhatsApp win-back</a><button class="g" onclick="dismissLapsed(\\''+x.p+'\\','+x.lastOrder.t+')">Dismiss reminder</button></div></div>';}).join('')||'<div class="card mut">No active lapsed-client reminders. Nice when that happens.</div>'));
+        (L.map(function(x){return '<div class="card"><div class="row"><b>'+htmlSafe(x.c.name)+'</b><span class="tag">'+x.overdue+' days overdue</span></div><div class="mut">Usually orders every ~'+x.avgGap+' days · Last order '+x.daysSince+' days ago · '+x.orders+' orders recorded</div><div class="row2"><a class="p" href="'+wl(x.p,'Hello '+String(x.c.name||'').replace(/'/g,'')+', we miss you at Rioes Laundry! It has been '+x.daysSince+' days since your last order. We would love to help with your next load.')+'" target="_blank" rel="noopener">Open WhatsApp win-back</a><button class="g" onclick="dismissLapsed(\''+x.p+'\','+x.lastOrder.t+')">Dismiss reminder</button></div></div>';}).join('')||'<div class="card mut">No active lapsed-client reminders. Nice when that happens.</div>'));
     }
   };
 
