@@ -50,7 +50,7 @@ label.ck{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:9}
 .lines div{display:flex;justify-content:space-between;padding:3px 0}
 @media(min-width:800px){.side{display:flex}.bottom{display:none}main{padding:28px 32px}.grid{grid-template-columns:repeat(4,1fr)}.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}.toast{bottom:30px}}
-</style></head><body>
+.task-group{border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 5px 18px rgba(11,42,60,.05)}.task-group-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.task-eyebrow{font-size:10px;letter-spacing:1.4px;font-weight:800;color:var(--sky2);margin-bottom:5px}.task-count{display:grid;place-items:center;min-width:38px;height:38px;border-radius:12px;background:var(--tint);color:var(--ink);font-weight:800}.task-unpaid{border-left:5px solid #d92d35;background:linear-gradient(135deg,#fff,#fff7f7)}.task-unpaid .task-eyebrow{color:#d92d35}.task-row{border:1px solid var(--line);border-radius:12px;background:#fff;padding:11px;margin:8px 0}.task-toggle{width:100%;justify-content:center}.task-empty{padding:22px;text-align:center}.task-empty b{display:block;margin-bottom:5px;font-size:18px}</style></head><body>
 <div id="app"><aside class="side" id="side"></aside><main id="view"></main></div>
 <nav class="bottom" id="bot"></nav>
 <script src="firebase-config.js"></script>
@@ -250,18 +250,17 @@ function taskDismissKey(x){var base=String(x[0]||'')+'|'+String(x[1]||'');if(/to
 const tk=function(T){
   var dismissed=rioLoadDismissed('rioes_tasks_dismissed_v1');
   T=(T||[]).filter(function(x){return !/CRM action/i.test(String(x[0]||''))&&!dismissed[taskDismissKey(x)]});
-  if(!T.length)return'<div class="card mut">No active tasks. The board is clear for now.</div>';
+  if(!T.length)return'<div class="card task-empty"><b>All clear for now</b><div class="mut">No active tasks on the board.</div></div>';
   var groups={},order=[];
-  T.forEach(function(x){var g=String(x[0]||'Other').split(':')[0].trim();if(!groups[g]){groups[g]=[];order.push(g)}groups[g].push(x)});
+  T.forEach(function(x){var title=String(x[0]||'Other'),g=/^💰 Unpaid /.test(title)?'💰 Unpaid balances':title.split(':')[0].trim();if(!groups[g]){groups[g]=[];order.push(g)}groups[g].push(x)});
   return order.map(function(g){
-    var items=groups[g],gid='taskgrp'+encodeURIComponent(g).replace(/%/g,'_');
-    return'<div class="card tk"><div class="row"><b>'+esc(g)+'</b><span class="tag">'+items.length+'</span></div>'+
-      '<div class="mut">'+items.slice(0,2).map(function(x){return esc(String(x[1]||'').slice(0,72))}).join(' · ')+(items.length>2?' · +'+(items.length-2)+' more':'')+'</div>'+
-      '<div id="'+gid+'" style="display:none;margin-top:8px">'+items.map(function(x){
+    var items=groups[g],gid='taskgrp'+encodeURIComponent(g).replace(/%/g,'_'),isUnpaid=g==='💰 Unpaid balances';
+    return'<div class="card tk task-group '+(isUnpaid?'task-unpaid':'')+'"><div class="task-group-head"><div><div class="task-eyebrow">'+(isUnpaid?'PAYMENT FOLLOW-UP':'TASK GROUP')+'</div><b>'+esc(g)+'</b><div class="mut">'+(isUnpaid?'Outstanding orders that need a payment reminder.':'Keep related actions together and clear them as you go.')+'</div></div><span class="task-count">'+items.length+'</span></div>'+
+      '<div id="'+gid+'" style="display:none;margin-top:10px">'+items.map(function(x){
         var key=taskDismissKey(x);
         var action=x[2]?'<a class="g" href="'+x[2]+'" target="_blank" rel="noopener" '+(x[3]?'onclick="'+x[3]+'"':'')+'>Open / send</a>':x[3]?'<button class="g" onclick="'+x[3]+'">Mark done</button>':'';
-        return'<div class="card" style="margin:6px 0;padding:10px"><div class="row"><b>'+esc(x[0])+'</b><button class="g" style="font-size:12px;padding:4px 8px" onclick="dismissTask(&quot;'+key+'&quot;)">Dismiss</button></div><div class="mut">'+esc(x[1]||'')+'</div><div class="row2">'+action+'</div></div>';
-      }).join('')+'</div><div class="row2"><button class="g" onclick="toggleTaskGroup(&quot;'+gid+'&quot;,this)">Expand group ('+items.length+')</button></div></div>';
+        return'<div class="task-row"><div class="row"><b>'+esc(x[0])+'</b><button class="g" style="font-size:12px;padding:4px 8px" onclick="dismissTask(&quot;'+key+'&quot;)">Dismiss</button></div><div class="mut">'+esc(x[1]||'')+'</div><div class="row2">'+action+'</div></div>';
+      }).join('')+'</div><div class="row2"><button class="p task-toggle" onclick="toggleTaskGroup(&quot;'+gid+'&quot;,this)">Expand '+(isUnpaid?'unpaid reminders':'tasks')+' ('+items.length+')</button></div></div>';
   }).join('');
 };
 function dismissTask(encoded){var d=rioLoadDismissed('rioes_tasks_dismissed_v1');d[encoded]=1;rioSaveDismissed('rioes_tasks_dismissed_v1',d);vWork()}
@@ -394,19 +393,25 @@ function vOrders(){vOrders0();clk()}
 function vRep(){vRep3();const g=document.querySelector('#view .grid'),a=kp?Date.now()-kp*DAY:0,b=Date.now()+1;if(g)g.insertAdjacentHTML('beforebegin',`<div class="card"><b>Revenue vs cash (${kp?'last '+kp+' days':'all time'})</b><div class="lines"><div><span>Revenue earned (billed on orders)</span><span>${u(revE(a,b))}</span></div><div><span>Cash collected (money received)</span><span>${u(cashIn(a,b))}</span></div><div><span>Still owed by clients (all time)</span><span>${u(D.o.reduce((s,o)=>s+o.net-o.paid,0))}</span></div><div><span>Client credit held (unearned revenue)</span><span>${u(Object.values(D.c).reduce((s,c)=>s+(c.credit||0),0))}</span></div></div></div>`)}
 const R1=render;render=function(){R1();if(V=='dash'){const g=document.querySelector('#view .grid');if(g){const a=sod(),b=a+864e5,f=g.firstElementChild;g.style.gridTemplateColumns='repeat(auto-fit,minmax(140px,1fr))';f.innerHTML='Cash collected today<b>'+u(cashIn(a,b))+'</b>';f.insertAdjacentHTML('beforebegin','<div class="stat">Revenue earned today<b>'+u(revE(a,b))+'</b></div>')}clk()}};
 setInterval(tick,1000);
-function rcpt(id){const o=D.o.find(x=>x.id==id),c=D.c[o.ph]||{},W=760,sub=o.items.reduce((a,i)=>a+i.p*i.q,0),n=4+(o.express?1:0)+(o.gd?1:0)+(o.disc?1:0),H=460+o.items.length*44+n*40,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+function rcpt(id){
+const o=D.o.find(x=>x.id==id);if(!o)return;const c=D.c[o.ph]||{},W=760,scale=3,sub=o.items.reduce((a,i)=>a+i.p*i.q,0),n=4+(o.express?1:0)+(o.gd?1:0)+(o.disc?1:0),H=440+o.items.length*44+n*40,cv=document.createElement('canvas');cv.width=W*scale;cv.height=H*scale;const x=cv.getContext('2d');x.scale(scale,scale);x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
 const T=(t,px,py,f,col,al)=>{x.font=f||'20px Arial';x.fillStyle=col||'#0b2a3c';x.textAlign=al||'left';x.fillText(t,px,py)};
-x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#f8fcff';x.fillRect(0,0,W,130);x.fillStyle='#38b6f0';x.fillRect(0,0,W,120);x.fillStyle='#fff';x.font='bold 30px Arial';x.textAlign='left';x.fillText('Rioes Laundry',24,56);x.font='18px Arial';x.fillStyle='#e6f4fd';x.fillText('& Dry Cleaning  •  Kampala  •  RECEIPT',24,90);T('Rioes Laundry & Dry Cleaning',160,54,'bold 28px Arial','#1e8fc9');T('Kampala  •  RECEIPT',160,88,'18px Arial','#38b6f0');x.fillStyle='#38b6f0';x.fillRect(0,124,W,6);
-let y=170;T('Receipt no: '+tag(o),40,y,'bold 22px Arial');T('Date: '+ld(o.t),W-40,y,'22px Arial','#0b2a3c','right');
-y+=36;T('Client: '+(c.name||o.ph),40,y);T('Phone: +'+o.ph,W-40,y,'20px Arial','#5b7a8c','right');
-y+=36;T((o.mode=='Delivery'?'Delivery: ':'Pickup: ')+(o.exp||'to be confirmed'),40,y,'20px Arial','#5b7a8c');
-y+=44;x.fillStyle='#e3f4fd';x.fillRect(30,y-26,W-60,38);const B='bold 18px Arial';T('Item',44,y,B);T('Unit price',390,y,B,'','right');T('Qty',470,y,B,'','right');T('Line total',W-44,y,B,'','right');
-o.items.forEach(i=>{y+=44;T(String(i.n).slice(0,26),44,y,'19px Arial');T(Math.round(i.p).toLocaleString(),390,y,'19px Arial','','right');T(String(i.q),470,y,'19px Arial','','right');T(Math.round(i.p*i.q).toLocaleString(),W-44,y,'19px Arial','','right')});
-y+=18;x.fillStyle='#d3eaf7';x.fillRect(30,y,W-60,2);
-const L=(l,v,b)=>{y+=40;T(l,W-260,y,(b?'bold ':'')+'20px Arial','','right');T(v,W-44,y,(b?'bold ':'')+'20px Arial','','right')};
-L('Subtotal',u(sub));if(o.express)L('Express service',u(Math.round(o.gross-sub)));if(o.gd)L('Discount'+(o.gdl?' ('+o.gdl+')':''),'-'+u(o.gd));if(o.disc)L('Loyalty points','-'+u(o.disc));L('TOTAL',u(o.net),1);L('Paid',u(o.paid));L('Balance',u(o.net-o.paid),1);
-y+=70;T('Thank you for choosing Rioes Laundry!',W/2,y,'bold 22px Arial','#1e8fc9','center');T('Loyalty points: '+(c.pts||0),W/2,y+34,'18px Arial','#5b7a8c','center');
-cv.toBlob(bx=>{const f=new File([bx],tag(o)+'.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],text:'Receipt '+tag(o)+' from Rioes Laundry'}).catch(()=>{});else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=tag(o)+'.png';document.body.appendChild(a);a.click();a.remove();toast('Receipt image saved. Attach it in the WhatsApp chat.')}},'image/png')}
+x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#f5fbff';x.fillRect(0,0,W,144);x.fillStyle='#102f43';x.fillRect(0,0,W,132);x.fillStyle='#38b6f0';x.fillRect(0,128,W,5);
+T('RIOES',34,57,'bold 43px Arial','#ffffff');T('LAUNDRY & DRY CLEANING',36,83,'bold 17px Arial','#c9edff');T('CUSTOMER RECEIPT  •  KAMPALA',36,108,'15px Arial','#ffffff');
+T('0705 196 110',W-34,55,'bold 21px Arial','#ffffff','right');T('Receipt & order enquiries',W-34,80,'14px Arial','#c9edff','right');
+let y=174;T('Receipt no: '+tag(o),36,y,'bold 20px Arial');T('Date: '+ld(o.t),W-36,y,'18px Arial','#0b2a3c','right');
+y+=34;T('Client: '+(c.name||o.ph),36,y,'19px Arial');T('Phone: +'+o.ph,W-36,y,'18px Arial','#5b7a8c','right');
+y+=32;T((o.mode=='Delivery'?'Delivery: ':'Pickup: ')+(o.exp||'to be confirmed'),36,y,'17px Arial','#5b7a8c');
+y+=42;x.fillStyle='#e3f4fd';x.fillRect(28,y-25,W-56,36);const B='bold 16px Arial';T('Item',40,y,B);T('Unit price',388,y,B,'#0b2a3c','right');T('Qty',470,y,B,'#0b2a3c','right');T('Line total',W-40,y,B,'#0b2a3c','right');
+o.items.forEach(i=>{y+=42;T(String(i.n).slice(0,26),40,y,'17px Arial');T(Math.round(i.p).toLocaleString(),388,y,'17px Arial','#0b2a3c','right');T(String(i.q),470,y,'17px Arial','#0b2a3c','right');T(Math.round(i.p*i.q).toLocaleString(),W-40,y,'17px Arial','#0b2a3c','right')});
+y+=16;x.fillStyle='#d3eaf7';x.fillRect(28,y,W-56,1.5);
+const L=(l,v,b,col)=>{y+=36;T(l,W-270,y,(b?'bold ':'')+'18px Arial',col||'#0b2a3c','right');T(v,W-40,y,(b?'bold ':'')+'18px Arial',col||'#0b2a3c','right')};
+L('Subtotal',u(sub));if(o.express)L('Express service',u(Math.round(o.gross-sub)));if(o.gd)L('Discount'+(o.gdl?' ('+o.gdl+')':''),'-'+u(o.gd));if(o.disc)L('Loyalty points','-'+u(o.disc));
+L('TOTAL',u(o.net),1);L('Paid',u(o.paid),1,'#168653');L('BALANCE DUE',u(Math.max(0,o.net-o.paid)),1,o.net-o.paid>0?'#d92d35':'#168653');
+y+=52;T('Thank you for choosing RIOES!',W/2,y,'bold 21px Arial','#168fc9','center');T('Loyalty points: '+(c.pts||0),W/2,y+27,'16px Arial','#5b7a8c','center');
+y+=57;x.fillStyle='#f0f9ff';x.fillRect(28,y-18,W-56,34);T('Reliable laundry care, made easy.',W/2,y+4,'bold 15px Arial','#24566d','center');
+cv.toBlob(bx=>{if(!bx){toast('Could not create receipt image');return}const f=new File([bx],tag(o)+'.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],text:'Receipt '+tag(o)+' from Rioes Laundry'}).catch(()=>{});else{const a=document.createElement('a');a.href=URL.createObjectURL(bx);a.download=tag(o)+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('High-resolution receipt image saved. Attach it in the WhatsApp chat.')}},'image/png')
+}
 </script>
 <script>
 const EXv=()=>{const v=parseFloat(WA.ev);return isNaN(v)?(WA.et=='pct'?30:10000):v},EXF=g=>WA.et=='pct'?Math.round(g*EXv()/100):EXv(),EXL=()=>WA.et=='pct'?EXv()+'%':u(EXv());
