@@ -2141,3 +2141,135 @@ vClientDetail=function(p){
   document.head.appendChild(style);
 })();
 </script>
+
+
+<script>
+/* Final, single source of truth for Orders filters and sorting. */
+var rioOrderSort = 'newest';
+var rioPayFilter = 'all';
+vOrders = function(){
+  $('#view').innerHTML =
+    '<h2>Orders</h2>' +
+    '<input id="orderSearch" placeholder="Search client, phone or order number" value="'+htmlSafe(q||'')+'" oninput="q=this.value;ol()" style="margin-bottom:10px">' +
+    '<div class="mut" style="margin:4px 0 6px">Order status</div>' +
+    '<div class="chips">'+['All'].concat(S).map(function(x){return '<button class="chip '+((f||'All')===x?'on':'')+'" onclick="f='+JSON.stringify(x)+';vOrders()">'+htmlSafe(x)+'</button>';}).join('')+'</div>' +
+    '<div class="mut" style="margin:10px 0 6px">Payment</div>' +
+    '<div class="chips">' +
+      '<button class="chip '+(rioPayFilter==='all'?'on':'')+'" onclick="rioPayFilter=\'all\';ol()">All</button>' +
+      '<button class="chip '+(rioPayFilter==='unpaid'?'on':'')+'" onclick="rioPayFilter=\'unpaid\';ol()">Unpaid 💰</button>' +
+      '<button class="chip '+(rioPayFilter==='paid'?'on':'')+'" onclick="rioPayFilter=\'paid\';ol()">Fully paid ✓</button>' +
+    '</div>' +
+    '<div class="row2" style="align-items:center;margin:10px 0"><label for="rioOrderSort" style="margin:0">Sort orders</label>' +
+    '<select id="rioOrderSort" onchange="rioOrderSort=this.value;ol()" style="flex:1;min-width:160px">' +
+      '<option value="newest" '+(rioOrderSort==='newest'?'selected':'')+'>Newest first</option>' +
+      '<option value="oldest" '+(rioOrderSort==='oldest'?'selected':'')+'>Oldest first</option>' +
+      '<option value="id-desc" '+(rioOrderSort==='id-desc'?'selected':'')+'>Order number: high to low</option>' +
+      '<option value="id-asc" '+(rioOrderSort==='id-asc'?'selected':'')+'>Order number: low to high</option>' +
+      '<option value="total-desc" '+(rioOrderSort==='total-desc'?'selected':'')+'>Highest total first</option>' +
+      '<option value="total-asc" '+(rioOrderSort==='total-asc'?'selected':'')+'>Lowest total first</option>' +
+    '</select></div><div id="ol" class="cols"></div>';
+  ol(); if(typeof clk==='function')clk();
+};
+ol = function(){
+  var t=(q||'').toLowerCase().replace(/^rl(?=\\d)/,'');
+  var r=(D.o||[]).filter(function(o){
+    var stage=(f||'All')==='All'||o.st===(f||'All');
+    var b=Math.max(0,Number(bal(o))||0);
+    var pay=rioPayFilter==='all'||(rioPayFilter==='unpaid'?b>0:b<=0);
+    var txt=!t||(String(o.id)+' '+nm(o.ph)+' '+o.ph).toLowerCase().includes(t);
+    return stage&&pay&&txt;
+  });
+  r.sort(function(a,b){
+    if(rioOrderSort==='oldest')return (+a.t||0)-(+b.t||0);
+    if(rioOrderSort==='id-asc')return (+a.id||0)-(+b.id||0);
+    if(rioOrderSort==='id-desc')return (+b.id||0)-(+a.id||0);
+    if(rioOrderSort==='total-desc')return (+b.net||0)-(+a.net||0);
+    if(rioOrderSort==='total-asc')return (+a.net||0)-(+b.net||0);
+    return (+b.t||0)-(+a.t||0);
+  });
+  var host=$('#ol');
+  if(host)host.innerHTML=r.map(oc).join('')||'<div class="card mut">Nothing matches these filters.</div>';
+};
+
+/* A fresh, cleaner receipt design. Payment states are deliberately colour-coded. */
+rcpt = function(id){
+  var o=D.o.find(function(z){return String(z.id)===String(id);});
+  if(!o)return toast('Order not found');
+  var c=D.c[o.ph]||{},W=780,scale=3,items=o.items||[];
+  var H=Math.max(570,475+items.length*46+(o.gd?30:0)+(o.disc?30:0));
+  var cv=document.createElement('canvas');cv.width=W*scale;cv.height=H*scale;
+  var x=cv.getContext('2d');x.scale(scale,scale);x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
+  var ink='#172b3a',muted='#687d89',teal='#087eae',green='#16834a',red='#d93036';
+  function text(t,px,py,font,color,align){
+    x.font=font||'15px Arial';x.fillStyle=color||ink;x.textAlign=align||'left';x.textBaseline='alphabetic';
+    var s=String(t==null?'':t),max=(align==='right'?px-28:align==='center'?W-56:W-px-28);
+    while(s.length>3&&x.measureText(s).width>max)s=s.slice(0,-2)+'…';
+    x.fillText(s,px,py);
+  }
+  function money(v){return u(Math.max(0,Number(v)||0));}
+  x.fillStyle='#edf3f6';x.fillRect(0,0,W,H);
+  x.fillStyle='#fff';x.fillRect(20,20,W-40,H-40);
+  x.fillStyle='#172b3a';x.fillRect(20,20,W-40,125);
+  x.fillStyle='#18b6c9';x.fillRect(20,141,W-40,4);
+  text('RIOES',46,61,'bold 14px Arial','#9feaf1');
+  text('LAUNDRY & DRY CLEANING',46,92,'bold 26px Arial','#ffffff');
+  text('CUSTOMER RECEIPT  •  KAMPALA',46,120,'13px Arial','#dce9ef');
+  text('RECEIPT',W-48,62,'bold 12px Arial','#9feaf1','right');
+  text(tag(o),W-48,91,'bold 21px Arial','#ffffff','right');
+  var y=180;
+  text('BILLED TO',46,y,'bold 11px Arial',muted);
+  text(c.name||o.ph,46,y+27,'bold 20px Arial',ink);
+  text('PHONE',W-260,y,'bold 11px Arial',muted);
+  text('+'+o.ph,W-260,y+27,'bold 16px Arial',ink);
+  y+=65;
+  x.strokeStyle='#e3eaee';x.lineWidth=1;x.beginPath();x.moveTo(46,y);x.lineTo(W-46,y);x.stroke();
+  y+=27;
+  text('ORDER DATE',46,y,'bold 10px Arial',muted);
+  text(ld(o.t),46,y+22,'14px Arial',ink);
+  text(o.mode==='Delivery'?'DELIVERY':'PICKUP',W-260,y,'bold 10px Arial',muted);
+  text(o.exp||'As arranged',W-260,y+22,'14px Arial',ink);
+  y+=48;
+  x.fillStyle='#f1f6f8';x.fillRect(42,y,W-84,34);
+  text('SERVICE',54,y+22,'bold 11px Arial',muted);
+  text('QTY',W-245,y+22,'bold 11px Arial',muted,'right');
+  text('AMOUNT',W-54,y+22,'bold 11px Arial',muted,'right');
+  y+=34;
+  items.forEach(function(it){
+    var qty=Number(it.q)||0,price=(Number(it.p)||0)*qty;
+    text(it.n,54,y+25,'14px Arial',ink);
+    text(String(qty),W-245,y+25,'14px Arial',ink,'right');
+    text(money(price),W-54,y+25,'bold 14px Arial',ink,'right');
+    y+=42;x.strokeStyle='#edf1f3';x.beginPath();x.moveTo(54,y);x.lineTo(W-54,y);x.stroke();
+  });
+  y+=10;
+  var sub=items.reduce(function(a,it){return a+(Number(it.p)||0)*(Number(it.q)||0);},0);
+  text('Subtotal',W-290,y+15,'14px Arial',muted);
+  text(money(sub),W-54,y+15,'14px Arial',ink,'right');y+=29;
+  if(o.express){text('Express service',W-290,y+15,'14px Arial',muted);text(money(Math.max(0,(Number(o.gross)||0)-sub)),W-54,y+15,'14px Arial',ink,'right');y+=27;}
+  if(o.gd){text('Discount'+(o.gdl?' ('+o.gdl+')':''),W-290,y+15,'14px Arial',muted);text('-'+money(o.gd),W-54,y+15,'14px Arial',ink,'right');y+=27;}
+  if(o.disc){text('Loyalty discount',W-290,y+15,'14px Arial',muted);text('-'+money(o.disc),W-54,y+15,'14px Arial',ink,'right');y+=27;}
+  y+=6;x.fillStyle='#f2f7f9';x.fillRect(W-330,y-8,278,132);
+  text('TOTAL',W-304,y+17,'bold 12px Arial',muted);
+  text(money(o.net),W-70,y+17,'bold 19px Arial',ink,'right');
+  text('PAID BALANCE',W-304,y+54,'bold 12px Arial',green);
+  text(money(o.paid),W-70,y+54,'bold 17px Arial',green,'right');
+  text('BALANCE DUE',W-304,y+91,'bold 12px Arial',red);
+  text(money(Math.max(0,bal(o))),W-70,y+91,'bold 17px Arial',red,'right');
+  y+=158;
+  text('THANK YOU FOR CHOOSING RIOES',W/2,y,'bold 17px Arial',teal,'center');
+  text('We appreciate your business.',W/2,y+24,'13px Arial',muted,'center');
+  text('Loyalty points: '+(+c.pts||0),W/2,y+47,'13px Arial',muted,'center');
+  cv.toBlob(function(blob){
+    if(!blob)return toast('Could not create receipt image');
+    var file=new File([blob],tag(o)+'.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],text:'Receipt '+tag(o)+' from Rioes Laundry'}).catch(function(){});
+    }else{
+      var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=tag(o)+'.png';
+      document.body.appendChild(a);a.click();a.remove();
+      setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+      toast('High-resolution receipt saved as PNG');
+    }
+  },'image/png');
+};
+</script>
