@@ -1057,7 +1057,7 @@ vRep=function(){
       '<div><span>New clients</span><b>'+cur.nw+(prv?chg(cur.nw,prv.nw):'')+'</b></div>'+
       '<div><span>Returning clients</span><b>'+cur.ret+'</b></div>'+
       '</div></div>'+
-      (insights(cur,prv,exp).map(function(tip){return'<div class="card tk"><b>'+tip.icon+' Insight</b><div>'+tip.text+'</div></div>'}).join('')||'')+
+      (insights(cur,prv,exp).map(function(tip){return'<div class="card tk"><div class="row"><b>'+tip.icon+' '+esc(tip.title||'Insight')+'</b></div><div style="margin-top:6px">'+esc(tip.text)+'</div>'+(tip.action?'<div class="mut" style="margin-top:8px"><b>Next action:</b> '+esc(tip.action)+'</div>':'')+'</div>'}).join('')||'')+
       '<div class="card"><b>Revenue by service</b><div class="lines">'+
       Object.keys(cur.S).sort(function(a,b){return cur.S[b]-cur.S[a]}).map(function(k){return'<div><span>'+esc(k)+'</span><span>'+u(cur.S[k])+'</span></div>'}).join('')+
       '</div></div>'+
@@ -1090,7 +1090,7 @@ vRep=function(){
       for(var di=0;di<Math.min(62,span);di++){var dt=new Date(startDay.getTime()+di*DAY6);if(dt.getTime()>=r6.b)break;labels.push(dt.toLocaleDateString('en-GB',{day:'numeric',month:'short'}));keys.push(dt.getFullYear()+'-'+dt.getMonth()+'-'+dt.getDate());}
       values=keys.map(function(k){return D.o.filter(function(o){var d=new Date(o.t);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()===k&&o.t>=r6.a&&o.t<r6.b}).reduce(function(a,o){return a+(+o.net||0)},0)});
     }else{
-      var m=new Date(r6.a);m.setDate(1);m.setHours(0,0,0,0);var end=new Date(Math.min(r6.b,nowChart+1));end.setDate(1);end.setHours(0,0,0,0);var count=0;
+      var earliest=new Date(r6.a),recentLimit=new Date(nowChart);recentLimit.setMonth(recentLimit.getMonth()-35);var m=new Date(Math.max(earliest.getTime(),recentLimit.getTime()));m.setDate(1);m.setHours(0,0,0,0);var end=new Date(Math.min(r6.b,nowChart+1));end.setDate(1);end.setHours(0,0,0,0);var count=0;
       while(m<=end&&count<36){labels.push(m.toLocaleDateString('en-GB',{month:'short',year:'2-digit'}));keys.push(m.getFullYear()+'-'+m.getMonth());m.setMonth(m.getMonth()+1);count++}
       values=keys.map(function(k){return D.o.filter(function(o){var d=new Date(o.t);return d.getFullYear()+'-'+d.getMonth()===k&&o.t>=r6.a&&o.t<r6.b}).reduce(function(a,o){return a+(+o.net||0)},0)});
     }
@@ -1129,7 +1129,7 @@ vRep=function(){
   if(P6.tab==='forecast'){
     if(!fc){body='<div class="card mut">There is not yet enough weekly history for a useful forecast. The model needs activity in at least four of the last twelve weeks.</div>'}
     else{
-      var fcLabels=['W-11','W-10','W-9','W-8','W-7','W-6','W-5','W-4','W-3','W-2','Last week','Forecast 1','Forecast 2','Forecast 3','Forecast 4'];
+      var fcLabels=['W-11','W-10','W-9','W-8','W-7','W-6','W-5','W-4','W-3','W-2','W-1','Last week','Forecast 1','Forecast 2','Forecast 3','Forecast 4'];
       body='<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr))">'+
         '<div class="stat">Weighted baseline<b>'+u(Math.round(fc.avg))+'</b><span class="mut">per week</span></div>'+
         '<div class="stat">Trend<b style="color:'+(fc.direction==='down'?'#d93036':fc.direction==='up'?'#16834a':'var(--sky2)')+'">'+(fc.direction==='down'?'Declining':fc.direction==='up'?'Growing':'Stable')+'</b></div>'+
@@ -1139,10 +1139,10 @@ vRep=function(){
         '<h3 style="margin:14px 0 8px">Recommended actions</h3>'+
         fc.actions.map(function(a){return'<div class="card tk"><b>'+esc(a.title)+'</b><div style="margin-top:6px">'+esc(a.detail)+'</div></div>'}).join('');
       setTimeout(function(){
-        var actual=fc.weeks.map(function(v){return Math.round(v)}),factual=Array(11).fill(null).concat(fc.next4.map(function(v){return Math.round(v)}));
-        var lowdata=Array(11).fill(null).concat(fc.low),highdata=Array(11).fill(null).concat(fc.high);
+        var actual=fc.weeks.map(function(v){return Math.round(v)}),factual=Array(12).fill(null).concat(fc.next4.map(function(v){return Math.round(v)}));
+        var lowdata=Array(12).fill(null).concat(fc.low),highdata=Array(12).fill(null).concat(fc.high);
         mkChart('ch5','line',fcLabels,[
-          {label:'Actual weekly revenue',data:actual.concat([null,null,null]),borderColor:'#087eae',backgroundColor:'rgba(8,126,174,0.1)',fill:false,tension:0.25,pointRadius:3},
+          {label:'Actual weekly revenue',data:actual.concat([null,null,null,null]),borderColor:'#087eae',backgroundColor:'rgba(8,126,174,0.1)',fill:false,tension:0.25,pointRadius:3},
           {label:'Forecast',data:factual,borderColor:'#16834a',backgroundColor:'rgba(22,131,74,0.12)',fill:false,tension:0.2,pointRadius:3},
           {label:'Upper estimate',data:highdata,borderColor:'rgba(22,131,74,0.35)',borderDash:[4,4],pointRadius:0,fill:false},
           {label:'Lower estimate',data:lowdata,borderColor:'rgba(22,131,74,0.35)',borderDash:[4,4],pointRadius:0,fill:false}
