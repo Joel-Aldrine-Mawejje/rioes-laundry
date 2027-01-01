@@ -1549,25 +1549,7 @@ function vCRMDetail(id){
     '<a class="g" href="'+wl(a.phone?a.phone.replace(/[^0-9]/g,'').replace(/^0/,'256'):'',a.name+' – follow-up from Rioes Laundry')+'" target="_blank" rel="noopener">WhatsApp</a></div>':'');
 }
 
-/* Hook render and tasks for CRM */
-var _R_crm=render;
-render=function(){if(V==='crm'){nav();return vCRM()}_R_crm()};
-var _tasks_crm=tasks;
-tasks=function(){
-  var T=_tasks_crm(),now=Date.now();
-  if(isO())Object.values(CRM).forEach(function(a){
-    if(a.nextActionDate&&a.nextActionDate<td())T.push(['🏢 Overdue CRM action',esc(a.name)+': '+esc(a.nextAction||'Follow up'),a.phone?wl(a.phone.replace(/[^0-9]/g,'').replace(/^0/,'256'),'Hello, following up from Rioes Laundry regarding '+a.name):'','',"crmDet='"+a.id+"';go('crm')"]);
-  });
-  return T;
-};
-
-/* Add CRM to NAV (admin only shown via worker filter) */
-NAV.splice(NAV.findIndex(function(n){return n[0]==='subs'})+1,0,['crm','🏢','CRM']);
-/* CRM rule in ROUTE */
-var _R_orig=ROUTE;
-ROUTE=function(v){if(v==='crm'){vCRM();return}_R_orig(v)};
-
-initCRM();
+/* CRM navigation, task hooks and initialization removed by owner request. */
 </script>
 <script>
 /* ===== PATCH 8 ===== */
@@ -1791,7 +1773,7 @@ function initCRMCloud(){
     },function(){});
   });
 }
-if(fbstore()){initSubsCloud();initCRMCloud();}
+if(fbstore()){initSubsCloud();}
 
 /* 3. CRM search: debounced, doesn't re-render whole page on every keystroke */
 var crmSearchTimer=null;
