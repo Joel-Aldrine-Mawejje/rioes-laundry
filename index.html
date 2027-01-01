@@ -1129,25 +1129,27 @@ vRep=function(){
   }
 
   if(P6.tab==='forecast'){
-    if(!fc){body='<div class="card mut">Not enough order history yet for a forecast. Place at least 7 orders over different days first.</div>'}
+    if(!fc){body='<div class="card mut">There is not yet enough weekly history for a useful forecast. The model needs activity in at least four of the last twelve weeks.</div>'}
     else{
-      var fcLabels=['Wk -6','Wk -5','Wk -4','Wk -3','Wk -2','Last wk','Forecast +1','Forecast +2','Forecast +3','Forecast +4'];
-      var history=fc.weeks.map(function(v){return Math.round(v)});
-      var fcData=Array(7).fill(null).concat(fc.next4.map(function(v){return Math.round(v)}));
-      body='<div class="card"><b>Revenue forecast – next 4 weeks</b>'+
-        '<div class="lines" style="margin:8px 0">'+
-        '<div><span>7-week average weekly revenue</span><b>'+u(Math.round(fc.avg))+'</b></div>'+
-        '<div><span>Trend</span><b style="color:'+(fc.trend>=0?'var(--ok)':'#e5484d')+'">'+(fc.trend>=0?'Growing ▲':'Declining ▼')+' '+u(Math.abs(Math.round(fc.trend)))+'/wk</b></div>'+
-        '</div><div style="height:220px"><canvas id="ch5"></canvas></div>'+
-        '<div class="mut" style="margin-top:8px">Forecast is a linear trend from the last 7 weeks of actual data. It does not account for school terms, promotions or unusual events. Treat it as a guide, not a guarantee.</div></div>'+
-        '<h3 style="margin:12px 0 6px">Next 4-week forecast</h3>'+
-        fc.next4.map(function(v,i){return'<div class="card"><div class="row"><b>Week +'+(i+1)+'</b><b>'+u(v)+'</b></div><div class="mut">'+(v>Math.round(fc.avg)?'Above average':'Below average')+' (avg: '+u(Math.round(fc.avg))+')</div></div>'}).join('');
+      var fcLabels=['W-11','W-10','W-9','W-8','W-7','W-6','W-5','W-4','W-3','W-2','Last week','Forecast 1','Forecast 2','Forecast 3','Forecast 4'];
+      body='<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr))">'+
+        '<div class="stat">Weighted baseline<b>'+u(Math.round(fc.avg))+'</b><span class="mut">per week</span></div>'+
+        '<div class="stat">Trend<b style="color:'+(fc.direction==='down'?'#d93036':fc.direction==='up'?'#16834a':'var(--sky2)')+'">'+(fc.direction==='down'?'Declining':fc.direction==='up'?'Growing':'Stable')+'</b></div>'+
+        '<div class="stat">Next week estimate<b>'+u(fc.next4[0])+'</b><span class="mut">range '+u(fc.low[0])+'–'+u(fc.high[0])+'</span></div></div>'+
+        '<div class="card"><b>Revenue outlook · next 4 weeks</b><div class="mut">'+esc(fc.method)+'. The range reflects recent forecast errors, not a guarantee.</div><div style="height:280px;margin-top:8px"><canvas id="ch5"></canvas></div></div>'+
+        '<div class="card"><b>Weekly forecast and uncertainty range</b><div class="lines">'+fc.next4.map(function(v,i){return'<div><span>Week +'+(i+1)+' <span class="mut">('+u(fc.low[i])+'–'+u(fc.high[i])+')</span></span><b>'+u(v)+'</b></div>'}).join('')+'</div></div>'+
+        '<h3 style="margin:14px 0 8px">Recommended actions</h3>'+
+        fc.actions.map(function(a){return'<div class="card tk"><b>'+esc(a.title)+'</b><div style="margin-top:6px">'+esc(a.detail)+'</div></div>'}).join('');
       setTimeout(function(){
-        mkChart('ch5','bar',fcLabels,[
-          barDs('Actual',history.concat(Array(4).fill(null)),'rgba(56,182,240,0.7)'),
-          barDs('Forecast',Array(6).fill(null).concat([history[6]]).concat(fc.next4),'rgba(26,157,107,0.5)')
-        ],{scales:{x:{ticks:{color:'var(--mut)'}},y:{beginAtZero:true,ticks:{color:'var(--mut)'}}},plugins:{legend:{labels:{color:'var(--ink)'}}}}); 
-      },100);
+        var actual=fc.weeks.map(function(v){return Math.round(v)}),factual=Array(11).fill(null).concat(fc.next4.map(function(v){return Math.round(v)}));
+        var lowdata=Array(11).fill(null).concat(fc.low),highdata=Array(11).fill(null).concat(fc.high);
+        mkChart('ch5','line',fcLabels,[
+          {label:'Actual weekly revenue',data:actual.concat([null,null,null]),borderColor:'#087eae',backgroundColor:'rgba(8,126,174,0.1)',fill:false,tension:0.25,pointRadius:3},
+          {label:'Forecast',data:factual,borderColor:'#16834a',backgroundColor:'rgba(22,131,74,0.12)',fill:false,tension:0.2,pointRadius:3},
+          {label:'Upper estimate',data:highdata,borderColor:'rgba(22,131,74,0.35)',borderDash:[4,4],pointRadius:0,fill:false},
+          {label:'Lower estimate',data:lowdata,borderColor:'rgba(22,131,74,0.35)',borderDash:[4,4],pointRadius:0,fill:false}
+        ],{scales:{x:{grid:{display:false}},y:{beginAtZero:true,ticks:{callback:function(v){return Number(v).toLocaleString('en-UG',{notation:'compact',maximumFractionDigits:1})}}}},plugins:{legend:{position:'bottom'}}});
+      },120);
     }
   }
 
