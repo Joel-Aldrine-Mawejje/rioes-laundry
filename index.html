@@ -2155,9 +2155,9 @@ vOrders = function(){
     '<div class="chips">'+['All'].concat(S).map(function(x){return '<button class="chip '+((f||'All')===x?'on':'')+'" onclick="f='+JSON.stringify(x)+';vOrders()">'+htmlSafe(x)+'</button>';}).join('')+'</div>' +
     '<div class="mut" style="margin:10px 0 6px">Payment</div>' +
     '<div class="chips">' +
-      '<button class="chip '+(rioPayFilter==='all'?'on':'')+'" onclick="rioPayFilter=\'all\';ol()">All</button>' +
-      '<button class="chip '+(rioPayFilter==='unpaid'?'on':'')+'" onclick="rioPayFilter=\'unpaid\';ol()">Unpaid 💰</button>' +
-      '<button class="chip '+(rioPayFilter==='paid'?'on':'')+'" onclick="rioPayFilter=\'paid\';ol()">Fully paid ✓</button>' +
+      '<button class="chip '+(rioPayFilter==='all'?'on':'')+'" onclick="rioPayFilter=\'all\';vOrders()">All</button>' +
+      '<button class="chip '+(rioPayFilter==='unpaid'?'on':'')+'" onclick="rioPayFilter=\'unpaid\';vOrders()">Unpaid 💰</button>' +
+      '<button class="chip '+(rioPayFilter==='paid'?'on':'')+'" onclick="rioPayFilter=\'paid\';vOrders()">Fully paid ✓</button>' +
     '</div>' +
     '<div class="row2" style="align-items:center;margin:10px 0"><label for="rioOrderSort" style="margin:0">Sort orders</label>' +
     '<select id="rioOrderSort" onchange="rioOrderSort=this.value;ol()" style="flex:1;min-width:160px">' +
@@ -2196,7 +2196,7 @@ rcpt = function(id){
   var o=D.o.find(function(z){return String(z.id)===String(id);});
   if(!o)return toast('Order not found');
   var c=D.c[o.ph]||{},W=780,scale=3,items=o.items||[];
-  var H=Math.max(570,475+items.length*46+(o.gd?30:0)+(o.disc?30:0));
+  var H=Math.max(700,680+items.length*46+(o.express?30:0)+(o.gd?30:0)+(o.disc?30:0));
   var cv=document.createElement('canvas');cv.width=W*scale;cv.height=H*scale;
   var x=cv.getContext('2d');x.scale(scale,scale);x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
   var ink='#172b3a',muted='#687d89',teal='#087eae',green='#16834a',red='#d93036';
