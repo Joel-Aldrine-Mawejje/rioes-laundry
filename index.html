@@ -2249,7 +2249,17 @@ vClientDetail=function(p){
       var wrap=document.createElement('details');wrap.className='card';wrap.open=false;
       var sum=document.createElement('summary');sum.style.cursor='pointer';sum.style.fontWeight='700';sum.textContent='Unpaid balances ('+unpaidCards.length+')';wrap.appendChild(sum);
       unpaidCards.forEach(function(c){wrap.appendChild(c);});
-      var first=unpaidCards[0];first.parentNode.insertBefore(wrap,first);
+      var first=unpaidCards[0],parent=first.parentNode;parent.insertBefore(wrap,first);unpaidCards.forEach(function(c){wrap.appendChild(c);});
     }
   };
+})();
+
+/* Client detail's Edit action uses the same editable-phone migration path. */
+(function(){
+ var previousDetail=vClientDetail;
+ vClientDetail=function(p){
+   previousDetail(p);
+   var buttons=[].slice.call(document.querySelectorAll('#view button'));
+   buttons.forEach(function(b){if(b.textContent.trim()==='Edit client')b.onclick=function(){cliDet=null;editC(p);};});
+ };
 })();
