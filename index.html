@@ -493,12 +493,12 @@ V=V;render();
 </script>
 <style>.bottom,.side{display:none!important}main{padding:58px 14px 40px!important}@media(min-width:800px){main{padding:58px 32px 40px!important}}#hb{position:fixed;left:10px;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:6;font-size:20px;line-height:1;padding:4px 12px}#dr .nb{width:100%;font-size:15px}</style>
 <script>
-document.body.insertAdjacentHTML('beforeend','<button id="hb" class="g" onclick="dr(1)" aria-label="Menu">☰</button><div id="ov" onclick="dr(0)" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40"></div><aside id="dr" style="position:fixed;top:0;bottom:0;left:0;width:270px;max-width:82vw;transform:translateX(-102%);transition:transform .2s;background:var(--card);border-right:1px solid var(--line);z-index:41;overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 16px) 12px 20px;display:flex;flex-direction:column;gap:4px"></aside>');
-function dr(o){$('#dr').style.transform=o?'none':'translateX(-102%)';$('#ov').style.display=o?'block':'none'}
-hook('go',(o,a)=>{dr(0);return o.apply(null,a)});
+document.body.insertAdjacentHTML('beforeend','<button id="hb" class="g" onclick="toggleDrawer(1)" aria-label="Menu">☰</button><div id="ov" onclick="toggleDrawer(0)" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40"></div><aside id="dr" style="position:fixed;top:0;bottom:0;left:0;width:270px;max-width:82vw;transform:translateX(-102%);transition:transform .2s;background:var(--card);border-right:1px solid var(--line);z-index:41;overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 16px) 12px 20px;display:flex;flex-direction:column;gap:4px"></aside>');
+function toggleDrawer(o){$('#dr').style.transform=o?'none':'translateX(-102%)';$('#ov').style.display=o?'block':'none'}
+hook('go',(o,a)=>{toggleDrawer(0);return o.apply(null,a)});
 NAV.splice(4,0,['ops','🧺','Daily log'],['exp','💸','Expenses']);
 function nav(){const W=['work','new','orders','cust','subs','ops','exp'],N=NAV.filter(n=>isO()||W.includes(n[0]));
-$('#dr').innerHTML='<div class="brand">Rioes Laundry<small>'+esc(who()||'& Dry Cleaning, Kampala')+'</small></div>'+N.map(n=>`<button class="nb ${V==n[0]?'on':''}" onclick="go('${n[0]}')">${n[1]}&nbsp; ${n[2]}</button>`).join('')+(window.ME?'<button class="nb" style="margin-top:auto" onclick="dr(0);document.querySelector(\'#so\').click()">⎋&nbsp; Sign out</button>':'')}
+$('#dr').innerHTML='<div class="brand">Rioes Laundry<small>'+esc(who()||'& Dry Cleaning, Kampala')+'</small></div>'+N.map(n=>`<button class="nb ${V==n[0]?'on':''}" onclick="go('${n[0]}')">${n[1]}&nbsp; ${n[2]}</button>`).join('')+(window.ME?'<button class="nb" style="margin-top:auto" onclick="toggleDrawer(0);document.querySelector(\'#so\').click()">⎋&nbsp; Sign out</button>':'')}
 const ECD='Electricity|Water|Detergent & chemicals|Rent|Salaries & wages|Transport & delivery|Repairs & maintenance|Packaging|Airtime & internet|Other',ECAT=()=>(WA.ecat||ECD).split('|').filter(Boolean);
 let OPS={},EXS={},OPSREADY=false,of=null,oc_=false,oe=null,ef=null,ec=false,ee=null,exf='All',rj='';
 const cloud=()=>typeof firebase!=='undefined'&&firebase.apps&&firebase.apps.length,me_=()=>(window.ME||'local').toLowerCase();
