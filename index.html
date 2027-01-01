@@ -247,31 +247,26 @@ if(s&&((s.exp&&s.exp<=new Date(now+7*DAY).toISOString().slice(0,10))||s.left<=1)
 function nud(id,k){const o=D.o.find(x=>x.id==id);o[k]=k=='un'?Date.now():1;save();setTimeout(render,400)}
 function nudC(p,k){const c=D.c[p],t=td();c[k]=k=='bn'?t.slice(0,4):k=='sx'?t:Date.now();save();setTimeout(render,400)}
 const tk=function(T){
-  if(!T||!T.length)return'<div class="card mut">Nothing to chase. Go fold something.</div>';
+  var dismissed=rioLoadDismissed('rioes_tasks_dismissed_v1');
+  T=(T||[]).filter(function(x){return !/CRM action/i.test(String(x[0]||''))&&!dismissed[encodeURIComponent(String(x[0])+'|'+String(x[1]||''))]});
+  if(!T.length)return'<div class="card mut">No active tasks. The board is clear for now.</div>';
   var groups={},order=[];
-  T.forEach(function(x){
-    var type=x[0];
-    var grpKey=type.split(':')[0].trim();
-    if(!groups[grpKey]){groups[grpKey]=[];order.push(grpKey)}
-    groups[grpKey].push(x);
-  });
-  return order.map(function(grpKey){
-    var items=groups[grpKey];
-    if(items.length===1){var x=items[0];return'<div class="card tk"'+(x[4]?` onclick="${x[4]}" style="cursor:pointer"`:'')+'><div class="row"><b>'+esc(x[0])+'</b>'+
-      (x[3]?`<button class="g" style="font-size:12px;padding:4px 8px" onclick="event.stopPropagation();${x[3]}">Dismiss</button>`:'')+ 
-      (x[2]?`<a class="g" href="${x[2]}" target="_blank" rel="noopener" style="font-size:12px;padding:4px 8px">Send</a>`:'')+
-      '</div><div class="mut">'+esc(x[1])+'</div></div>'}
-    var gid='grp'+grpKey.replace(/[^a-z0-9]/gi,'');
-    return'<div class="card tk"><div class="row"><b>'+esc(grpKey)+'</b><span class="tag">'+items.length+'</span></div>'+
-      '<div class="mut">'+items.slice(0,2).map(function(x){return esc((x[1]||'').slice(0,60))}).join(' · ')+(items.length>2?' +'+( items.length-2)+' more':'')+'</div>'+
-      '<div id="'+gid+'" style="display:none;margin-top:6px">'+items.map(function(x){return'<div class="card" style="margin:4px 0 0"><div class="row"><span class="mut">'+esc(x[1])+'</span>'+
-        (x[2]?`<a class="g" href="${x[2]}" target="_blank" rel="noopener" style="font-size:12px;padding:4px 8px"`+(x[3]?` onclick="${x[3]}"`:'')+'> Send</a>':'')+
-        '</div></div>'}).join('')+'</div>'+
-      '<div class="row2"><button class="g" onclick="(function(b){var e=document.getElementById(&quot;'+gid+'&quot;);e.style.display=e.style.display===&quot;none&quot;?&quot;block&quot;:&quot;none&quot;;b.textContent=e.style.display===&quot;none&quot;?&quot;Show ('+items.length+')&quot;:&quot;Hide&quot;})(this)">'+'Show ('+items.length+')</button>'+
-      (items[0][2]?`<a class="g" href="${items[0][2]}" target="_blank" rel="noopener">Send first</a>`:'')+
-      '</div></div>';
+  T.forEach(function(x){var g=String(x[0]||'Other').split(':')[0].trim();if(!groups[g]){groups[g]=[];order.push(g)}groups[g].push(x)});
+  return order.map(function(g){
+    var items=groups[g],gid='taskgrp'+encodeURIComponent(g).replace(/%/g,'_');
+    return'<div class="card tk"><div class="row"><b>'+esc(g)+'</b><span class="tag">'+items.length+'</span></div>'+
+      '<div class="mut">'+items.slice(0,2).map(function(x){return esc(String(x[1]||'').slice(0,72))}).join(' · ')+(items.length>2?' · +'+(items.length-2)+' more':'')+'</div>'+
+      '<div id="'+gid+'" style="display:none;margin-top:8px">'+items.map(function(x){
+        var key=encodeURIComponent(String(x[0])+'|'+String(x[1]||''));
+        var action=x[2]?'<a class="g" href="'+x[2]+'" target="_blank" rel="noopener" '+(x[3]?'onclick="'+x[3]+'"':'')+'>Open / send</a>':x[3]?'<button class="g" onclick="'+x[3]+'">Mark done</button>':'';
+        return'<div class="card" style="margin:6px 0;padding:10px"><div class="row"><b>'+esc(x[0])+'</b><button class="g" style="font-size:12px;padding:4px 8px" onclick="dismissTask(&quot;'+key+'&quot;)">Dismiss</button></div><div class="mut">'+esc(x[1]||'')+'</div><div class="row2">'+action+'</div></div>';
+      }).join('')+'</div><div class="row2"><button class="g" onclick="toggleTaskGroup(&quot;'+gid+'&quot;,this)">Expand group ('+items.length+')</button></div></div>';
   }).join('');
-};function addS(){const n=$('#ns').value.trim(),p=+$('#np').value;if(!n||!p)return toast('Enter a name and price');SV.push([n,p]);cs();vSet()}
+};
+function dismissTask(encoded){var d=rioLoadDismissed('rioes_tasks_dismissed_v1');d[encoded]=1;rioSaveDismissed('rioes_tasks_dismissed_v1',d);vWork()}
+function toggleTaskGroup(id,btn){var el=document.getElementById(id);if(!el)return;var open=el.style.display==='none';el.style.display=open?'block':'none';btn.textContent=(open?'Collapse group':'Expand group')+' ('+el.children.length+')'}
+function vWork(){$('#view').innerHTML='<h2>Tasks</h2><div class="mut" style="margin:-4px 0 10px">Grouped by task type. Dismiss hides a task from this board without deleting its underlying record.</div><div class="cols">'+tk(tasks())+'</div>'}
+;function addS(){const n=$('#ns').value.trim(),p=+$('#np').value;if(!n||!p)return toast('Enter a name and price');SV.push([n,p]);cs();vSet()}
 function vSet1(){const L={ready:'Ready for pickup',upd:'Status update',readyd:'Ready for delivery',unpaid:'Unpaid balance (every 3 days)',survey:'Thank you + feedback survey (after collection)',bday:'Birthday',back:'Win-back',receipt:'Receipt'};
 $('#view').innerHTML=`<h2>Settings</h2><div class="card"><b>Services &amp; prices</b>${SV.map((s,i)=>`<div class="row2"><input value="${esc(s[0])}" style="flex:2;min-width:140px" onchange="SV[${i}][0]=this.value;cs()"><input type="number" value="${s[1]}" style="flex:1;min-width:90px" onchange="SV[${i}][1]=+this.value||0;cs()"><button class="g" onclick="SV.splice(${i},1);cs();vSet()">✕</button></div>`).join('')}<div class="row2"><input id="ns" placeholder="New service name" style="flex:2;min-width:140px"><input id="np" type="number" placeholder="Price" style="flex:1;min-width:90px"><button class="p" onclick="addS()">Add</button></div></div>
 
