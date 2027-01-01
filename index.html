@@ -835,13 +835,16 @@ function p6SetCustomFrom(v){P6.cmpFrom=v;P6.presetV='custom';vRep();}
 function p6SetCustomTo(v){P6.cmpTo=v;P6.presetV='custom';vRep();}
 function p6PresetRange(v){
   var now=new Date(),f,t;
-  if(v==='today'){f=new Date(now.getFullYear(),now.getMonth(),now.getDate());t=new Date(f.getTime()+864e5-1);}
-  else if(v==='this_week'){var dow=now.getDay();f=new Date(now.getTime()-dow*864e5);f.setHours(0,0,0,0);t=new Date(f.getTime()+7*864e5-1);}
-  else if(v==='this_month'){f=new Date(now.getFullYear(),now.getMonth(),1);t=new Date(now.getFullYear(),now.getMonth()+1,0,23,59,59);}
-  else if(v==='last_month'){f=new Date(now.getFullYear(),now.getMonth()-1,1);t=new Date(now.getFullYear(),now.getMonth(),0,23,59,59);}
-  else if(v==='0'){f=new Date(0);t=new Date();}
-  else{var days=+v||30;f=new Date(now.getTime()-days*864e5);f.setHours(0,0,0,0);t=new Date();}
-  return{a:f.getTime(),b:t.getTime()+1,fStr:f.toISOString().slice(0,10),tStr:t.toISOString().slice(0,10)};
+  // Report ranges use local calendar dates and an exclusive end boundary.
+  // This includes every timestamp on the final day, without missing milliseconds.
+  function dateStr(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+  if(v==='today'){f=new Date(now.getFullYear(),now.getMonth(),now.getDate());t=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);}
+  else if(v==='this_week'){var dow=now.getDay();f=new Date(now.getFullYear(),now.getMonth(),now.getDate()-dow);t=new Date(f.getFullYear(),f.getMonth(),f.getDate()+7);}
+  else if(v==='this_month'){f=new Date(now.getFullYear(),now.getMonth(),1);t=new Date(now.getFullYear(),now.getMonth()+1,1);}
+  else if(v==='last_month'){f=new Date(now.getFullYear(),now.getMonth()-1,1);t=new Date(now.getFullYear(),now.getMonth(),1);}
+  else if(v==='0'){f=new Date(0);t=new Date(now.getTime()+1);}
+  else{var days=+v||30;f=new Date(now.getFullYear(),now.getMonth(),now.getDate()-days);t=new Date(now.getTime()+1);}
+  return{a:f.getTime(),b:t.getTime(),fStr:dateStr(f),tStr:dateStr(new Date(t.getTime()-1))};
 }
 function p6Run(){
   var v=P6.presetV||'30';
