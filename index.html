@@ -238,7 +238,7 @@ $('#cl').innerHTML=r.map(([p,c,l])=>{const d=l?Math.floor((now-l)/DAY):null,s=c.
 <div class="row2"><a class="g" href="${wl(p,fill(d>=7?WA.back:'Hello {name}, you have {pts} loyalty points at Rioes Laundry. Bring your next load and redeem them!',{name:c.name,pts:c.pts}))}" target="_blank" rel="noopener">${d>=7?'Win-back':'Points reminder'}</a>${s&&s.left>0?`<button class="g" onclick="useV('${p}')">Use visit</button>`:''}<button class="g" onclick="editC('${p}')">Edit</button><button class="g" onclick="delC('${p}')">${rm===p?'Tap again to remove':'Remove'}</button></div></div>`}).join('')||'<div class="card mut">No clients found.</div>'}
 function tasks0(){const T=[],now=Date.now(),t=td(),yr=t.slice(0,4);
 D.o.forEach(o=>{const v=vars(o);if(o.st!='Collected'&&o.exp&&o.exp<=t)T.push([o.exp<t?'⏰ Overdue':'⏰ Due today',tag(o)+' '+v.name+' ('+o.st+')']);
-if(bal(o)>0&&o.st!='Received'&&dueNow(o,now))T.push(['💰 Unpaid balances',tag(o)+' '+v.name+' • '+v.bal,wl(o.ph,fill(WA.unpaid,v)),`nud(${o.id},'un')`]);
+if(bal(o)>0&&o.st!='Received'&&dueNow(o,now))T.push(['💰 Unpaid '+v.bal,tag(o)+' '+v.name,wl(o.ph,fill(WA.unpaid,v)),`nud(${o.id},'un')`]);
 if(o.st=='Collected'&&!o.fb)T.push(['⭐ Ask for feedback',tag(o)+' '+v.name,wl(o.ph,fill(WA.survey,v)),`nud(${o.id},'fb')`])});
 Object.entries(D.c).forEach(([p,c])=>{const l=lastOrd(p),s=c.sub;
 if(c.bday&&c.bday.slice(5)==t.slice(5)&&c.bn!=yr)T.push(['🎂 Birthday today',c.name,wl(p,fill(WA.bday,{name:c.name})),`nudC('${p}','bn')`]);
@@ -257,7 +257,7 @@ const tk=function(T){
   });
   return order.map(function(grpKey){
     var items=groups[grpKey];
-    if(items.length===1&&grpKey!=='💰 Unpaid balances'){var x=items[0];return'<div class="card tk"'+(x[4]?` onclick="${x[4]}" style="cursor:pointer"`:'')+'><div class="row"><b>'+esc(x[0])+'</b>'+
+    if(items.length===1){var x=items[0];return'<div class="card tk"'+(x[4]?` onclick="${x[4]}" style="cursor:pointer"`:'')+'><div class="row"><b>'+esc(x[0])+'</b>'+
       (x[3]?`<button class="g" style="font-size:12px;padding:4px 8px" onclick="event.stopPropagation();${x[3]}">Dismiss</button>`:'')+ 
       (x[2]?`<a class="g" href="${x[2]}" target="_blank" rel="noopener" style="font-size:12px;padding:4px 8px">Send</a>`:'')+
       '</div><div class="mut">'+esc(x[1])+'</div></div>'}
@@ -389,80 +389,19 @@ function vOrders(){vOrders0();clk()}
 function vRep(){vRep3();const g=document.querySelector('#view .grid'),a=kp?Date.now()-kp*DAY:0,b=Date.now()+1;if(g)g.insertAdjacentHTML('beforebegin',`<div class="card"><b>Revenue vs cash (${kp?'last '+kp+' days':'all time'})</b><div class="lines"><div><span>Revenue earned (billed on orders)</span><span>${u(revE(a,b))}</span></div><div><span>Cash collected (money received)</span><span>${u(cashIn(a,b))}</span></div><div><span>Still owed by clients (all time)</span><span>${u(D.o.reduce((s,o)=>s+o.net-o.paid,0))}</span></div><div><span>Client credit held (unearned revenue)</span><span>${u(Object.values(D.c).reduce((s,c)=>s+(c.credit||0),0))}</span></div></div></div>`)}
 const R1=render;render=function(){R1();if(V=='dash'){const g=document.querySelector('#view .grid');if(g){const a=sod(),b=a+864e5,f=g.firstElementChild;g.style.gridTemplateColumns='repeat(auto-fit,minmax(140px,1fr))';f.innerHTML='Cash collected today<b>'+u(cashIn(a,b))+'</b>';f.insertAdjacentHTML('beforebegin','<div class="stat">Revenue earned today<b>'+u(revE(a,b))+'</b></div>')}clk()}};
 setInterval(tick,1000);
-function rcpt(id){
-  const o=D.o.find(x=>x.id==id);
-  if(!o)return toast('Order not found');
-  const c=D.c[o.ph]||{},W=760,scale=3,sub=(o.items||[]).reduce((a,i)=>a+(+i.p||0)*(+i.q||0),0);
-  const rows=(o.items||[]).length,extras=(o.express?1:0)+(o.gd?1:0)+(o.disc?1:0);
-  const H=Math.max(520,490+rows*48+extras*36),cv=document.createElement('canvas');
-  cv.width=W*scale;cv.height=H*scale;
-  const x=cv.getContext('2d');x.scale(scale,scale);x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
-  const T=(t,px,py,font='16px Arial',color='#203544',align='left')=>{
-    x.font=font;x.fillStyle=color;x.textAlign=align;x.textBaseline='alphabetic';
-    const max=align==='left'?W-px-30:align==='right'?px-30:W-60;
-    let text=String(t==null?'':t);
-    while(text.length>3&&x.measureText(text).width>max)text=text.slice(0,-2)+'…';
-    x.fillText(text,px,py);
-  };
-  x.fillStyle='#f4f9fc';x.fillRect(0,0,W,H);
-  x.fillStyle='#fff';x.fillRect(18,18,W-36,H-36);
-  x.fillStyle='#087eae';x.fillRect(18,18,W-36,112);
-  T('RIOES',42,55,'bold 13px Arial','#bfefff');
-  T('LAUNDRY & DRY CLEANING',42,84,'bold 27px Arial','#ffffff');
-  T('KAMPALA  •  CUSTOMER RECEIPT',42,108,'13px Arial','#dff6ff');
-  x.fillStyle='#e4f5fc';x.fillRect(W-210,40,160,48);
-  T('RECEIPT',W-130,60,'bold 13px Arial','#087eae','center');
-  T(tag(o),W-130,78,'bold 17px Arial','#123348','center');
-  let y=164;
-  T('CUSTOMER',42,y,'bold 11px Arial','#66808e');
-  T(c.name||o.ph,42,y+27,'bold 20px Arial','#17384a');
-  T('PHONE',W-270,y,'bold 11px Arial','#66808e');
-  T('+'+o.ph,W-270,y+27,'bold 16px Arial','#17384a');
-  y+=57;
-  T('DATE',42,y,'bold 11px Arial','#66808e');
-  T(ld(o.t),42,y+23,'15px Arial','#17384a');
-  T(o.mode==='Delivery'?'DELIVERY':'PICKUP',W-270,y,'bold 11px Arial','#66808e');
-  T(o.exp||'To be confirmed',W-270,y+23,'15px Arial','#17384a');
-  y+=52;
-  x.fillStyle='#eaf6fb';x.fillRect(34,y-10,W-68,34);
-  T('ITEM',48,y+12,'bold 11px Arial','#31576a');
-  T('UNIT PRICE',435,y+12,'bold 11px Arial','#31576a','right');
-  T('QTY',500,y+12,'bold 11px Arial','#31576a','right');
-  T('AMOUNT',W-48,y+12,'bold 11px Arial','#31576a','right');
-  y+=27;
-  (o.items||[]).forEach((i,idx)=>{
-    if(idx%2===1){x.fillStyle='#fbfdfe';x.fillRect(34,y-19,W-68,39)}
-    T(i.n,48,y,'14px Arial','#203544');
-    T(u(i.p),435,y,'14px Arial','#203544','right');
-    T(i.q,500,y,'14px Arial','#203544','right');
-    T(u((+i.p||0)*(+i.q||0)),W-48,y,'bold 14px Arial','#203544','right');
-    y+=39;
-  });
-  y+=3;x.strokeStyle='#d9e8ef';x.lineWidth=1;x.beginPath();x.moveTo(34,y);x.lineTo(W-34,y);x.stroke();
-  const L=(label,value,bold=false)=>{y+=31;T(label,W-260,y,(bold?'bold ':'')+'14px Arial',bold?'#123348':'#526d7a');T(value,W-48,y,(bold?'bold ':'')+'14px Arial',bold?'#123348':'#526d7a','right')};
-  L('Subtotal',u(sub));
-  if(o.express)L('Express service',u(Math.max(0,(+o.gross||sub)-sub)));
-  if(o.gd)L('Discount'+(o.gdl?' ('+o.gdl+')':''),'-'+u(o.gd));
-  if(o.disc)L('Loyalty points discount','-'+u(o.disc));
-  y+=5;x.fillStyle='#eaf6fb';x.fillRect(W-300,y-15,252,42);
-  L('TOTAL',u(o.net),true);
-  L('Paid',u(o.paid));
-  L('BALANCE DUE',u(Math.max(0,bal(o))),true);
-  y+=34;T('Thank you for choosing Rioes Laundry!',W/2,y,'bold 18px Arial','#087eae','center');
-  T('We appreciate your business.',W/2,y+24,'13px Arial','#66808e','center');
-  T('Loyalty points: '+(+c.pts||0),W/2,y+47,'13px Arial','#31576a','center');
-  cv.toBlob(bx=>{
-    if(!bx)return toast('Could not create receipt image');
-    const file=new File([bx],tag(o)+'.png',{type:'image/png'});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){
-      navigator.share({files:[file],text:'Receipt '+tag(o)+' from Rioes Laundry'}).catch(()=>{});
-    }else{
-      const a=document.createElement('a');a.href=URL.createObjectURL(bx);a.download=tag(o)+'.png';
-      document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-      toast('High-resolution receipt saved as PNG');
-    }
-  },'image/png');
-}
+function rcpt(id){const o=D.o.find(x=>x.id==id),c=D.c[o.ph]||{},W=760,sub=o.items.reduce((a,i)=>a+i.p*i.q,0),n=4+(o.express?1:0)+(o.gd?1:0)+(o.disc?1:0),H=460+o.items.length*44+n*40,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+const T=(t,px,py,f,col,al)=>{x.font=f||'20px Arial';x.fillStyle=col||'#0b2a3c';x.textAlign=al||'left';x.fillText(t,px,py)};
+x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#f8fcff';x.fillRect(0,0,W,130);x.fillStyle='#38b6f0';x.fillRect(0,0,W,120);x.fillStyle='#fff';x.font='bold 30px Arial';x.textAlign='left';x.fillText('Rioes Laundry',24,56);x.font='18px Arial';x.fillStyle='#e6f4fd';x.fillText('& Dry Cleaning  •  Kampala  •  RECEIPT',24,90);T('Rioes Laundry & Dry Cleaning',160,54,'bold 28px Arial','#1e8fc9');T('Kampala  •  RECEIPT',160,88,'18px Arial','#38b6f0');x.fillStyle='#38b6f0';x.fillRect(0,124,W,6);
+let y=170;T('Receipt no: '+tag(o),40,y,'bold 22px Arial');T('Date: '+ld(o.t),W-40,y,'22px Arial','#0b2a3c','right');
+y+=36;T('Client: '+(c.name||o.ph),40,y);T('Phone: +'+o.ph,W-40,y,'20px Arial','#5b7a8c','right');
+y+=36;T((o.mode=='Delivery'?'Delivery: ':'Pickup: ')+(o.exp||'to be confirmed'),40,y,'20px Arial','#5b7a8c');
+y+=44;x.fillStyle='#e3f4fd';x.fillRect(30,y-26,W-60,38);const B='bold 18px Arial';T('Item',44,y,B);T('Unit price',390,y,B,'','right');T('Qty',470,y,B,'','right');T('Line total',W-44,y,B,'','right');
+o.items.forEach(i=>{y+=44;T(String(i.n).slice(0,26),44,y,'19px Arial');T(Math.round(i.p).toLocaleString(),390,y,'19px Arial','','right');T(String(i.q),470,y,'19px Arial','','right');T(Math.round(i.p*i.q).toLocaleString(),W-44,y,'19px Arial','','right')});
+y+=18;x.fillStyle='#d3eaf7';x.fillRect(30,y,W-60,2);
+const L=(l,v,b)=>{y+=40;T(l,W-260,y,(b?'bold ':'')+'20px Arial','','right');T(v,W-44,y,(b?'bold ':'')+'20px Arial','','right')};
+L('Subtotal',u(sub));if(o.express)L('Express service',u(Math.round(o.gross-sub)));if(o.gd)L('Discount'+(o.gdl?' ('+o.gdl+')':''),'-'+u(o.gd));if(o.disc)L('Loyalty points','-'+u(o.disc));L('TOTAL',u(o.net),1);L('Paid',u(o.paid));L('Balance',u(o.net-o.paid),1);
+y+=70;T('Thank you for choosing Rioes Laundry!',W/2,y,'bold 22px Arial','#1e8fc9','center');T('Loyalty points: '+(c.pts||0),W/2,y+34,'18px Arial','#5b7a8c','center');
+cv.toBlob(bx=>{const f=new File([bx],tag(o)+'.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],text:'Receipt '+tag(o)+' from Rioes Laundry'}).catch(()=>{});else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=tag(o)+'.png';document.body.appendChild(a);a.click();a.remove();toast('Receipt image saved. Attach it in the WhatsApp chat.')}},'image/png')}
 </script>
 <script>
 const EXv=()=>{const v=parseFloat(WA.ev);return isNaN(v)?(WA.et=='pct'?30:10000):v},EXF=g=>WA.et=='pct'?Math.round(g*EXv()/100):EXv(),EXL=()=>WA.et=='pct'?EXv()+'%':u(EXv());
@@ -896,29 +835,17 @@ function p6SetCustomFrom(v){P6.cmpFrom=v;P6.presetV='custom';vRep();}
 function p6SetCustomTo(v){P6.cmpTo=v;P6.presetV='custom';vRep();}
 function p6PresetRange(v){
   var now=new Date(),f,t;
-  // Report ranges use local calendar dates and an exclusive end boundary.
-  // This includes every timestamp on the final day, without missing milliseconds.
-  function dateStr(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-  if(v==='today'){f=new Date(now.getFullYear(),now.getMonth(),now.getDate());t=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);}
-  else if(v==='this_week'){var dow=now.getDay();f=new Date(now.getFullYear(),now.getMonth(),now.getDate()-dow);t=new Date(f.getFullYear(),f.getMonth(),f.getDate()+7);}
-  else if(v==='this_month'){f=new Date(now.getFullYear(),now.getMonth(),1);t=new Date(now.getFullYear(),now.getMonth()+1,1);}
-  else if(v==='last_month'){f=new Date(now.getFullYear(),now.getMonth()-1,1);t=new Date(now.getFullYear(),now.getMonth(),1);}
-  else if(v==='0'){f=new Date(0);t=new Date(now.getTime()+1);}
-  else{var days=+v||30;f=new Date(now.getFullYear(),now.getMonth(),now.getDate()-days);t=new Date(now.getTime()+1);}
-  return{a:f.getTime(),b:t.getTime(),fStr:dateStr(f),tStr:dateStr(new Date(t.getTime()-1))};
+  if(v==='today'){f=new Date(now.getFullYear(),now.getMonth(),now.getDate());t=new Date(f.getTime()+864e5-1);}
+  else if(v==='this_week'){var dow=now.getDay();f=new Date(now.getTime()-dow*864e5);f.setHours(0,0,0,0);t=new Date(f.getTime()+7*864e5-1);}
+  else if(v==='this_month'){f=new Date(now.getFullYear(),now.getMonth(),1);t=new Date(now.getFullYear(),now.getMonth()+1,0,23,59,59);}
+  else if(v==='last_month'){f=new Date(now.getFullYear(),now.getMonth()-1,1);t=new Date(now.getFullYear(),now.getMonth(),0,23,59,59);}
+  else if(v==='0'){f=new Date(0);t=new Date();}
+  else{var days=+v||30;f=new Date(now.getTime()-days*864e5);f.setHours(0,0,0,0);t=new Date();}
+  return{a:f.getTime(),b:t.getTime()+1,fStr:f.toISOString().slice(0,10),tStr:t.toISOString().slice(0,10)};
 }
 function p6Run(){
   var v=P6.presetV||'30';
-  if(v==='custom'){
-    if(!P6.cmpFrom||!P6.cmpTo){toast('Choose both From and To dates');return;}
-    var partsA=P6.cmpFrom.split('-').map(Number),partsB=P6.cmpTo.split('-').map(Number);
-    var from=new Date(partsA[0],partsA[1]-1,partsA[2]),to=new Date(partsB[0],partsB[1]-1,partsB[2]);
-    if(!isFinite(from.getTime())||!isFinite(to.getTime())||to<from){toast('To Date must be on or after From Date');return;}
-    P6.customA=from.getTime();P6.customB=new Date(to.getFullYear(),to.getMonth(),to.getDate()+1).getTime();
-  }else{
-    var r=p6PresetRange(v);
-    if(r){P6.period=0;P6.customA=r.a;P6.customB=r.b;P6.cmpFrom=r.fStr;P6.cmpTo=r.tStr;}
-  }
+  if(v!=='custom'){var r=p6PresetRange(v);if(r){P6.customA=r.a;P6.customB=r.b;P6.cmpFrom=r.fStr;P6.cmpTo=r.tStr;}}
   vRep();
 }
 function buildPeriodBar(){
@@ -1208,7 +1135,7 @@ vRep=function(){
 };
 </script>
 <script>
-/* ===== PATCHES: operations and management ===== */
+/* ===== PATCHES + PHASE 7: CRM ===== */
 
 /* --- PATCH 1: Fix ops history (remove undefined loads/kg/dry, add delete) --- */
 var _vOpsOrig=vOps;
@@ -1289,17 +1216,11 @@ var _cl0=cl0;cl0=function(){
 var cliDet=null;
 var _vCust0=vCust;
 vCust=function(){if(cliDet)return vClientDetail(cliDet);_vCust0()};
-var clientOrderFilter='All';
 function vClientDetail(p){
   var c=D.c[p]||{};
   var orders=D.o.filter(function(o){return o.ph===p}).sort(function(a,b){return b.t-a.t});
   var totalUnpaid=orders.filter(function(o){return o.st!=='Collected'||bal(o)>0}).reduce(function(a,o){return a+bal(o)},0);
   var totalSpent=orders.reduce(function(a,o){return a+o.net},0);
-  var visibleOrders=orders.filter(function(o){
-    if(clientOrderFilter==='Unpaid')return bal(o)>0;
-    if(clientOrderFilter==='All')return true;
-    return o.st===clientOrderFilter;
-  });
   $('#view').innerHTML='<button class="g" onclick="cliDet=null;render()">← Clients</button>'+
     '<h2>'+esc(c.name||p)+'</h2>'+
     '<div class="card"><div class="lines">'+
@@ -1316,9 +1237,8 @@ function vClientDetail(p){
     '</div>'+
     '<div class="row2"><button class="p" onclick="cf=cfEmpty();cf.ph=\''+p+'\';cf.name=\''+esc(c.name||'')+'\';cf.addr=\''+(c.addr||'')+'\';cf.room=\''+(c.room||'')+'\';cf.bday=\''+(c.bday||'')+'\';cf.gen=\''+(c.gen||'')+'\';cf.pts=\''+(c.pts||0)+'\';cf.edit=true;cliDet=null;go(\'cust\')">Edit client</button></div>'+
     '</div>'+
-    '<h2 style="margin-top:14px">Order history ('+visibleOrders.length+' of '+orders.length+')</h2>'+
-    '<div class="chips" style="margin:8px 0 12px">'+['All','Received','Processing','Ready','Collected','Unpaid'].map(function(st){return '<button class="chip '+(clientOrderFilter===st?'on':'')+'" onclick="clientOrderFilter='+JSON.stringify(st)+';vClientDetail(\''+p+'\')">'+st+'</button>';}).join('')+'</div>'+
-    visibleOrders.map(function(o){
+    '<h2 style="margin-top:14px">Order history ('+orders.length+')</h2>'+
+    orders.map(function(o){
       var b=bal(o);
       return'<div class="card"><div class="row"><b>RL'+o.id+'</b><span class="tag">'+o.st+'</span></div>'+
       '<div class="mut">'+ld(o.t)+' • '+(o.mode||'Pickup')+(o.exp?' • pickup: '+o.exp:'')+'</div>'+
@@ -1372,6 +1292,262 @@ vRep=function(){
   }
 };
 
+/* ============ PHASE 7: COMMERCIAL CRM ============ */
+var CRM={},crmDet=null,crmFilt='All',crmSv='',crmNew=false;
+var CRM_STAGES=['Target','Contacted','Discovery','Qualified','Meeting','Proposal','Pilot','Won','Lost','Nurture'];
+var CRM_SECTORS=['Hospitality','Healthcare','Education','Corporate offices','Restaurants & catering','Salons','Spas','Retail','Manufacturing','Events Venues'];
+var CRM_CHANNELS=['Phone call','WhatsApp','In-person visit','Email','Referral'];
+var CRM_OUTCOMES=['','Won','Lost','Deferred'];
+var CRM_LOSS=['','No fit','No response','Price','Timing','Contract','Capacity','Other'];
+var crmEmpty=function(){return{id:'',name:'',sector:'',location:'',contactName:'',role:'',phone:'',channel:'Phone call',decisionMaker:'',procSteps:'',contractReview:'',currentArrangement:'',need:'',pain:'',volumeItems:'',volumeFreq:'',scope:'',qualScore:'',qualBand:'',stage:'Target',lastContactDate:'',lastContactChannel:'',lastContactPerson:'',lastContactSummary:'',nextAction:'',actionOwner:'',nextActionDate:'',proposalDate:'',proposalAmt:'',monthlyRevenue:'',grossMargin:'',outcome:'',lossReason:'',notes:'',tasks:[],history:[]}};
+var cef=crmEmpty();
+
+function crmBand(s){var n=+s;return n>=9?'Strong':n>=6?'Medium':n>0?'Weak':''}
+function crmId(){return'ACC-'+String(Object.keys(CRM).length+1).padStart(3,'0')+'-'+Date.now().toString(36).slice(-3).toUpperCase()}
+function putCRM(a){CRM[a.id]=a;if(DBH)DBH.doc('crm/'+a.id).set(a).catch(function(){});audit('crm','CRM '+a.id,a.name+' – '+a.stage)}
+function delCRM(id){delete CRM[id];if(DBH)DBH.doc('crm/'+id).delete().catch(function(){});audit('delete','CRM '+id,'')}
+function initCRM(){
+  if(!DBH){try{var L=JSON.parse(localStorage.getItem('rioes_crm')||'{}');Object.keys(L).forEach(function(k){CRM[k]=L[k]});if(!Object.keys(CRM).length)seedCRM()}catch(e){}}
+  else{firebase.firestore().collection('crm').onSnapshot(function(snap){Object.keys(CRM).forEach(function(k){delete CRM[k]});snap.docs.forEach(function(d){CRM[d.id]=Object.assign({id:d.id},d.data())});if(!Object.keys(CRM).length)seedCRM();if(V==='crm')render()},function(){})}
+}
+function seedCRM(){
+  var seed=[
+    {id:'ACC-001',name:'Serene Court Hotel Ltd',sector:'Hospitality',location:'Kololo',contactName:'Grace Namutebi',role:'Procurement Manager',phone:'+256 700 000000 / grace@example.com',channel:'WhatsApp',decisionMaker:'General Manager',procSteps:'Quote > GM approval > LPO',currentArrangement:'In-house laundry with 2 ageing machines',need:"We need linen back on time every day",volumeItems:'Bedsheets, towels, uniforms (~400 pcs)',volumeFreq:'Daily pick-up',scope:'1 site, same-day turnaround on Fridays',qualScore:'9',stage:'Lost',nextAction:'Send revised price list to GM',proposalAmt:'4800000',monthlyRevenue:'4800000',grossMargin:'35',outcome:'Lost',lossReason:'Price'},
+    {id:'ACC-002',name:'Luigi Giussani High School',sector:'Education',location:'Banda',phone:'0783464627',channel:'Phone call',stage:'Target',nextAction:'Find out the Decision maker',actionOwner:'Joel'},
+    {id:'ACC-003',name:'Bethany High School',sector:'Education',location:'Ndagire Rd, Kampala',phone:'0772472068',channel:'Phone call',stage:'Target',nextAction:'Find out the Decision maker',actionOwner:'Joel'},
+    {id:'ACC-004',name:'Pearls of Good Hope',sector:'Education',location:'Mengo',contactName:'Micheal',role:'Warden',phone:'070 1394 395',channel:'Phone call',currentArrangement:'manual hand washing',stage:'Target',nextAction:'Find out the Decision maker',actionOwner:'Joel'},
+    {id:'ACC-005',name:'Good Elite Boys Hostel',sector:'Education',location:'Mengo',phone:'0761 708 550 / 0756 567 078',channel:'Phone call',stage:'Target',nextAction:'Find out the Decision maker',actionOwner:'Joel'},
+    {id:'ACC-006',name:'Merciline Hospital',sector:'Healthcare',location:'Kamuli',stage:'Target',nextAction:'Find out the Decision maker',actionOwner:'Joel'},
+    {id:'ACC-007',name:'Essence Spa Lounge',sector:'Spas',location:'Ntinda shopping Center Ground Floor Unit G02',phone:'0782069275',channel:'Phone call',stage:'Target',nextAction:'Find out the Decision maker',actionOwner:'Joel'},
+    {id:'ACC-008',name:'The Essentials',sector:'Spas',location:'Kaduyu Rd, Kampala',phone:'0704977687',channel:'Phone call',stage:'Target',nextAction:'Find out the Decision maker',actionOwner:'Joel'},
+    {id:'ACC-009',name:'Spa Palacho',sector:'Spas',location:'Kaduyu Rd, Kampala',stage:'Target',nextAction:'Find out the Decision maker',actionOwner:'Joel'},
+    {id:'ACC-010',name:'The Makeover Place',sector:'Salons',location:'Villa View Mall, E African Rd',phone:'0786350615',channel:'Phone call',stage:'Target',nextAction:'Find out the Decision maker',actionOwner:'Joel'},
+    {id:'ACC-011',name:'Motel Belle Vie',sector:'Hospitality',location:'Ndagire Rd, Kampala',phone:'0200912275',channel:'Phone call',stage:'Target',nextAction:'Find out the Decision maker',actionOwner:'Joel'},
+    {id:'ACC-012',name:'KBM Hotel',sector:'Hospitality',location:'Kamuli Rd, Kampala',phone:'0773494444',channel:'Phone call',stage:'Target',nextAction:'Find out the Decision maker',actionOwner:'Joel'},
+    {id:'ACC-013',name:'Sky Hotel International',sector:'Hospitality',location:'Plot 1423 Ntinda off Naalya Road',phone:'0751224000',channel:'Phone call',stage:'Target',nextAction:'Find out the Decision maker',actionOwner:'Joel'},
+    {id:'ACC-014',name:'Flamarc Hotel',sector:'Hospitality',location:'MOGAS, Kamuli Rd, Kampala',phone:'0782645557',channel:'Phone call',stage:'Target',nextAction:'Find out the Decision maker',actionOwner:'Joel'},
+    {id:'ACC-015',name:'Lock & Key Restaurant',sector:'Restaurants & catering',contactName:'Gerald',phone:'0752554223',channel:'In-person visit',stage:'Target',nextAction:'Find out the Decision maker',actionOwner:'Joel'},
+    {id:'ACC-016',name:'Bella Nova Spa',sector:'Spas',location:'Nalya, Kamuli Road',phone:'0759740938',channel:'Phone call',stage:'Target'},
+    {id:'ACC-017',name:'Wanderwave Restaurant & Guest house',sector:'Restaurants & catering',location:'Plot 1141 Namugongo Road',channel:'In-person visit',stage:'Target'},
+    {id:'ACC-018',name:'Sports View Hotel',sector:'Hospitality',location:'Kireka Trading Center, Jinja Road',phone:'0414286013',channel:'Phone call',stage:'Target'},
+    {id:'ACC-019',name:'Rockwood Hotel',sector:'Hospitality',location:'Mirembe Complex, Kampala',phone:'0740825749',channel:'Phone call',stage:'Target'},
+    {id:'ACC-020',name:'Eastern Route Hotel',sector:'Hospitality',location:'Jinja Road, Kampala',phone:'0703534208',channel:'Phone call',stage:'Target'},
+    {id:'ACC-021',name:'Keisha Motel',sector:'Hospitality',location:'Namugongo Road, Kampala',phone:'0772666472',channel:'Phone call',stage:'Target'},
+    {id:'ACC-022',name:'Lovisa Country Hotel',sector:'Hospitality',location:'Namugongo Road, Kampala',phone:'0773717737',channel:'Phone call',stage:'Target'},
+    {id:'ACC-023',name:'Kadz Hotel',sector:'Hospitality',location:'1277 Namugongo Road',channel:'In-person visit',stage:'Target'},
+    {id:'ACC-024',name:'Westside Motel',sector:'Hospitality',location:'Namugongo Road, Kampala',phone:'0701581515',channel:'Phone call',stage:'Target'},
+    {id:'ACC-025',name:'Plum Cafe and restaurant',sector:'Restaurants & catering',location:'Naalya-Namugongo Rd',phone:'0780735094',channel:'Phone call',stage:'Target'},
+    {id:'ACC-026',name:'Bamboo Restaurant Kamuli Annex',sector:'Restaurants & catering',location:'Kamuli',phone:'0782183001',channel:'Phone call',stage:'Target'},
+    {id:'ACC-027',name:'Golden Parrot Ug',sector:'Restaurants & catering',location:'Kamuli',phone:'0756710653',channel:'Phone call',stage:'Target'},
+    {id:'ACC-028',name:'Kabz Restaurant & Grill',sector:'Restaurants & catering',location:'Kyaliwajjala - Naalya Rd',phone:'0781012325',channel:'Phone call',stage:'Target'},
+    {id:'ACC-029',name:'Relish Restaurant Hall and Gardens',sector:'Restaurants & catering',location:'Plot 2201 Naalya-Namugongo Road',phone:'0702444148',channel:'Phone call',stage:'Target'},
+    {id:'ACC-030',name:'Cuts & Grills Restaurant',sector:'Restaurants & catering',location:'Namugongo Road',phone:'0751975127',channel:'Phone call',stage:'Target'},
+    {id:'ACC-031',name:'The Food Studio',sector:'Restaurants & catering',location:'Sekitoleko Road, Mbalwa',phone:'0754221049',channel:'Phone call',stage:'Target'},
+    {id:'ACC-032',name:'Kajjoz Foods - Outside Catering',sector:'Restaurants & catering',location:'Kabaka\'s road, Kireka',phone:'0758916205',channel:'Phone call',stage:'Target'},
+    {id:'ACC-033',name:'Nsereko Catering Group',sector:'Restaurants & catering',location:'Naalya-Namugongo Rd',phone:'0785043405',channel:'Phone call',stage:'Target'},
+    {id:'ACC-034',name:'Devine Medical Centre',sector:'Healthcare',location:'Kamuli Road, Semanzi Mall',phone:'0775582853',channel:'Phone call',stage:'Target'},
+    {id:'ACC-035',name:'Case Clinic Naalya',sector:'Healthcare',location:'Plot 826 Naalya Rd',phone:'0783783333',channel:'Phone call',stage:'Target'},
+    {id:'ACC-036',name:'Bubblles Family Clinic',sector:'Healthcare',location:'Ntinda Kigowa Rd',phone:'0777680537',channel:'Phone call',stage:'Target'},
+    {id:'ACC-037',name:"Children's Clinic Naalya",sector:'Healthcare',location:'Namugongo Road',phone:'0771333620',channel:'Phone call',stage:'Target'},
+    {id:'ACC-038',name:'The Rehab Clinic',sector:'Healthcare',location:'Naalya Plot 285 Spine Rd',phone:'0752045865',channel:'Phone call',stage:'Target'},
+    {id:'ACC-039',name:'TMR International Hospital',sector:'Healthcare',location:'Kira Ln, Kampala',phone:'0200777850',channel:'Phone call',stage:'Target'},
+    {id:'ACC-040',name:'Limear',sector:'Healthcare',location:'Naalya',phone:'0800330330',channel:'Phone call',stage:'Target'},
+    {id:'ACC-041',name:'Florida Guest House',sector:'Hospitality',location:'Kireka rd',phone:'0772499039',channel:'Phone call',stage:'Target'},
+    {id:'ACC-042',name:'Lyon Guest House',sector:'Hospitality',location:'Kireka rd',phone:'0773846925',channel:'Phone call',stage:'Target'},
+    {id:'ACC-043',name:'Malyeks Home',sector:'Hospitality',location:'1 Kaduyu Ln, Kampala',phone:'0706580997',channel:'Phone call',stage:'Target'},
+    {id:'ACC-044',name:'Victoria Panorama Inn',sector:'Hospitality',location:'5 Kaduyu Road Masese',phone:'0434121114',channel:'Phone call',stage:'Target'},
+    {id:'ACC-045',name:'Birunga Guest House',sector:'Hospitality',location:'Kiwatule kaduyu rd',phone:'0758398120',channel:'Phone call',stage:'Target'},
+    {id:'ACC-046',name:'Arch Apartments and Hotel',sector:'Hospitality',location:'Kaduyu cl',phone:'0392175496',channel:'Phone call',stage:'Target'},
+    {id:'ACC-047',name:'Hotel Eliana',sector:'Hospitality',location:'Kiwatule kaduyu rd',phone:'0200917998',channel:'Phone call',stage:'Target'},
+    {id:'ACC-048',name:'Sals Hotel',sector:'Hospitality',location:'Kiwatule Road, Off Kigobe Rd',phone:'0758134822',channel:'Phone call',stage:'Target'},
+    {id:'ACC-049',name:'Life Care Wellness Spa',sector:'Spas',location:'Valley rd, Ntinda',phone:'0777888426',channel:'Phone call',stage:'Target'},
+    {id:'ACC-050',name:'Shalom Medical Centre',sector:'Healthcare',location:'Near Kigo Inn, Kamuli Rd',phone:'0759419081',channel:'Phone call',stage:'Target'},
+    {id:'ACC-051',name:'Nerves and Bones',sector:'Healthcare',location:'Kigobe, Kyambogo Rd',phone:'0755927058',channel:'Phone call',stage:'Target'},
+    { id:'ACC-052',name:"Izzy's Serenity Wellness Spa",sector:'Spas',location:'Kigobe rd',phone:'0777982666',channel:'Phone call',stage:'Target'},
+    {id:'ACC-053',name:'Miami Wellness Spa',sector:'Spas',location:'Naalya-Namugongo Rd',phone:'0708968079',channel:'Phone call',stage:'Target'},
+    {id:'ACC-054',name:'Spa Divo',sector:'Spas',location:'Canon Rd, Kampala',phone:'0781682826',channel:'Phone call',stage:'Target'},
+    {id:'ACC-055',name:'Aurea Spa & Massage',sector:'Spas',location:'Naalya Rd, Kampala',phone:'0754655563',channel:'Phone call',stage:'Target'},
+    {id:'ACC-056',name:'SpaMania Wellness Centre',sector:'Spas',location:'Ntinda - Kisaasi Rd',phone:'0759969627',channel:'Phone call',stage:'Target'},
+    {id:'ACC-057',name:'88 Wellness Spa',sector:'Spas',location:'Naalya',phone:'0754477461',channel:'Phone call',stage:'Target'}
+  ];
+  seed.forEach(function(a){
+    var full=Object.assign(crmEmpty(),{createdAt:Date.now(),createdBy:window.ME||''},a);
+    CRM[a.id]=full;
+    if(DBH)DBH.doc('crm/'+a.id).set(full).catch(function(){});
+  });
+  try{localStorage.setItem('rioes_crm',JSON.stringify(CRM))}catch(e){}
+}
+
+function stCol7(st){return{Target:'var(--mut)',Contacted:'var(--sky)',Discovery:'var(--sky2)',Qualified:'var(--ok)',Meeting:'var(--ok)',Proposal:'#f59e0b',Pilot:'#8b5cf6',Won:'var(--ok)',Lost:'#e5484d',Nurture:'var(--mut)'}[st]||'var(--ink)'}
+
+function crmCard(a){
+  var gp=a.monthlyRevenue&&a.grossMargin?Math.round(+a.monthlyRevenue*(+a.grossMargin/100)):0;
+  return'<div class="card" onclick="crmDet=\''+a.id+'\';crmNew=false;render()" style="cursor:pointer">'+
+    '<div class="row"><div><b>'+esc(a.name)+'</b> <span class="mut" style="font-size:11px">'+esc(a.id)+'</span></div>'+
+    '<span class="tag" style="color:'+stCol7(a.stage)+'">'+esc(a.stage)+'</span></div>'+
+    '<div class="mut">'+esc(a.sector)+(a.location?' • '+esc(a.location):'')+'</div>'+
+    (a.contactName?'<div class="mut">'+esc(a.contactName)+(a.role?' ('+esc(a.role)+')':'')+'</div>':'')+
+    (a.monthlyRevenue?'<div class="mut">Expected: '+u(+a.monthlyRevenue)+'/mo'+(gp?' • GP: '+u(gp):'')+'</div>':'')+
+    (a.nextAction?'<div class="mut">📌 '+esc(a.nextAction)+(a.nextActionDate?' by '+esc(a.nextActionDate):'')+(a.actionOwner?' ('+esc(a.actionOwner)+')':'')+'</div>':'')+
+    '</div>';
+}
+
+function vCRM(){
+  if(crmNew)return vCRMForm(null);
+  if(crmDet)return vCRMDetail(crmDet);
+  var all=Object.values(CRM).sort(function(a,b){return(a.id||'').localeCompare(b.id||'')});
+  var stCounts={};CRM_STAGES.forEach(function(s){stCounts[s]=all.filter(function(a){return a.stage===s}).length});
+  var active=all.filter(function(a){return['Contacted','Discovery','Qualified','Meeting','Proposal','Pilot'].includes(a.stage)});
+  var won=all.filter(function(a){return a.stage==='Won'});
+  var totalRev=active.reduce(function(a,x){return a+(+x.monthlyRevenue||0)},0);
+  var wonRev=won.reduce(function(a,x){return a+(+x.monthlyRevenue||0)},0);
+  var filt=crmFilt==='All'?all:all.filter(function(a){return a.stage===crmFilt||a.sector===crmFilt});
+  if(crmSv)filt=filt.filter(function(a){return(a.name+' '+a.sector+' '+(a.location||'')+' '+(a.id||'')).toLowerCase().includes(crmSv.toLowerCase())});
+  $('#view').innerHTML='<h2>Commercial pipeline</h2>'+
+    '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr));margin-bottom:10px">'+
+    '<div class="stat">Prospects<b>'+all.length+'</b></div>'+
+    '<div class="stat">Active<b>'+active.length+'</b></div>'+
+    '<div class="stat">Won<b style="color:var(--ok)">'+won.length+'</b></div>'+
+    '<div class="stat">Pipeline rev.<b>'+u(totalRev)+'<span class="mut" style="font-size:11px">/mo</span></b></div>'+
+    '</div>'+
+    (isO()?'<div class="row2" style="margin-bottom:10px"><button class="p" onclick="crmNew=true;cef=crmEmpty();render()">+ Add prospect</button></div>':'')+
+    '<div class="chips">'+['All',...CRM_STAGES,...CRM_SECTORS].map(function(x){return'<button class="chip '+(crmFilt===x?'on':'')+'" onclick="crmFilt=\''+x+'\';render()">'+x+(stCounts[x]?' ('+stCounts[x]+')':'')+'</button>'}).join('')+'</div>'+
+    '<input placeholder="Search name, sector, location or ID" value="'+esc(crmSv)+'" oninput="crmSv=this.value;render()" style="margin:8px 0">'+
+    '<div class="cols">'+filt.map(crmCard).join('')+'</div>'+(filt.length?'':'<div class="card mut">No prospects match.</div>');
+}
+
+function vCRMForm(id){
+  var a=id?CRM[id]:cef;
+  var fi=function(l,k,t,ph){return'<label>'+l+'</label><input type="'+(t||'text')+'" placeholder="'+(ph||'')+'" value="'+esc(a[k]||'')+'" oninput="cef.'+k+'=this.value">';};
+  var sel=function(l,k,opts){return'<label>'+l+'</label><select onchange="cef.'+k+'=this.value">'+opts.map(function(o){return'<option'+(a[k]===o?' selected':'')+'>'+esc(o)+'</option>'}).join('')+'</select>';};
+  $('#view').innerHTML='<button class="g" onclick="crmDet=null;crmNew=false;render()">← Pipeline</button>'+
+    '<h2>'+(id?'Edit: '+esc(a.name):'New prospect')+'</h2>'+
+    '<div class="card"><b>Account</b>'+
+    fi('Business name','name','text','e.g. Grand Hotel Kampala')+
+    sel('Sector','sector',CRM_SECTORS)+
+    fi('Location / area','location','text','e.g. Kololo, Kampala')+
+    sel('Pipeline stage','stage',CRM_STAGES)+
+    fi('Account notes','notes','text','background, context')+
+    '</div>'+
+    '<div class="card"><b>Contact</b>'+
+    fi('Contact name','contactName')+
+    fi('Role / title','role')+
+    fi('Phone / email','phone')+
+    sel('Preferred channel','channel',CRM_CHANNELS)+
+    fi('Decision-maker','decisionMaker')+
+    fi('Procurement steps','procSteps')+
+    fi('Contract review date','contractReview','date')+
+    '</div>'+
+    '<div class="card"><b>Situation</b>'+
+    fi('Current arrangement','currentArrangement','text','e.g. in-house laundry, incumbent vendor')+
+    fi('Client need (their words)','need')+
+    fi('Pain / problem','pain')+
+    fi('Volume (items & frequency)','volumeItems')+
+    fi('Scope','scope','text','sites, special requirements')+
+    fi('Qualification score (0-12)','qualScore','number')+
+    '</div>'+
+    '<div class="card"><b>Last contact</b>'+
+    fi('Last contact date','lastContactDate','date')+
+    sel('Channel used','lastContactChannel',CRM_CHANNELS)+
+    fi('Person reached','lastContactPerson')+
+    fi('Summary of contact','lastContactSummary')+
+    '</div>'+
+    '<div class="card"><b>Next action</b>'+
+    fi('Next action (specific)','nextAction','text','what exactly, with whom')+
+    fi('Action owner','actionOwner','text','e.g. Joel')+
+    fi('Due date','nextActionDate','date')+
+    '</div>'+
+    '<div class="card"><b>Proposal & value</b>'+
+    fi('Proposal date sent','proposalDate','date')+
+    fi('Proposal amount (UGX)','proposalAmt','number')+
+    fi('Expected monthly revenue (UGX)','monthlyRevenue','number')+
+    fi('Estimated gross margin %','grossMargin','number')+
+    sel('Outcome','outcome',CRM_OUTCOMES)+
+    sel('Loss / other reason','lossReason',CRM_LOSS)+
+    '</div>'+
+    '<div class="row2"><button class="p" onclick="saveCRM(\''+(id||'')+'\')">'+(id?'Save changes':'Create prospect')+'</button>'+
+    (id&&isO()?'<button class="g" onclick="confirmDelCRM(\''+id+'\')">Delete</button>':'')+
+    '</div>';
+  cef=a;
+}
+
+function saveCRM(id){
+  if(!cef.name.trim())return toast('Enter the business name');
+  var a=Object.assign(id?Object.assign({},CRM[id]):crmEmpty(),cef,{id:id||crmId(),qualBand:crmBand(cef.qualScore),updatedAt:Date.now(),updatedBy:window.ME||''});
+  if(!id)a.createdAt=Date.now();
+  putCRM(a);toast(id?'Prospect updated':'Prospect added');crmDet=a.id;crmNew=false;render();
+}
+function confirmDelCRM(id){if(!isO())return;var a=CRM[id];if(!confirm('Delete '+a.name+'? This cannot be undone.'))return;delCRM(id);crmDet=null;render();toast('Prospect deleted')}
+
+function vCRMDetail(id){
+  var a=CRM[id];if(!a){crmDet=null;return vCRM()}
+  var gp=a.monthlyRevenue&&a.grossMargin?Math.round(+a.monthlyRevenue*(+a.grossMargin/100)):0;
+  var daysSince=a.lastContactDate?Math.floor((Date.now()-new Date(a.lastContactDate+'T00:00:00').getTime())/DAY6):'';
+  var overdueAction=a.nextActionDate&&a.nextActionDate<td();
+  $('#view').innerHTML='<button class="g" onclick="crmDet=null;render()">← Pipeline</button>'+
+    '<div class="row" style="margin:10px 0 4px"><div><h2 style="margin:0">'+esc(a.name)+'</h2><div class="mut">'+esc(a.id)+' • '+esc(a.sector)+'</div></div>'+
+    '<span class="tag" style="color:'+stCol7(a.stage)+'">'+esc(a.stage)+'</span></div>'+
+    '<div class="card"><div class="lines">'+
+    (a.location?'<div><span>Location</span><span>'+esc(a.location)+'</span></div>':'')+
+    (a.contactName?'<div><span>Contact</span><span>'+esc(a.contactName)+(a.role?' • '+esc(a.role):'')+'</span></div>':'')+
+    (a.phone?'<div><span>Phone / email</span><span>'+esc(a.phone)+'</span></div>':'')+
+    (a.channel?'<div><span>Preferred channel</span><span>'+esc(a.channel)+'</span></div>':'')+
+    (a.decisionMaker?'<div><span>Decision-maker</span><span>'+esc(a.decisionMaker)+'</span></div>':'')+
+    (a.procSteps?'<div><span>Procurement steps</span><span>'+esc(a.procSteps)+'</span></div>':'')+
+    (a.contractReview?'<div><span>Contract review</span><span>'+esc(a.contractReview)+'</span></div>':'')+
+    '</div></div>'+
+    '<div class="card"><b>Situation</b><div class="lines">'+
+    (a.currentArrangement?'<div><span>Current arrangement</span><span>'+esc(a.currentArrangement)+'</span></div>':'')+
+    (a.need?'<div><span>Need</span><span>'+esc(a.need)+'</span></div>':'')+
+    (a.pain?'<div><span>Pain</span><span>'+esc(a.pain)+'</span></div>':'')+
+    (a.volumeItems?'<div><span>Volume</span><span>'+esc(a.volumeItems)+'</span></div>':'')+
+    (a.scope?'<div><span>Scope</span><span>'+esc(a.scope)+'</span></div>':'')+
+    (a.qualScore?'<div><span>Qualification</span><b>'+esc(a.qualScore)+'/12 ('+esc(a.qualBand||crmBand(a.qualScore))+')</b></div>':'')+
+    '</div></div>'+
+    '<div class="card"><b>Last contact</b><div class="lines">'+
+    (a.lastContactDate?'<div><span>Date</span><span>'+esc(a.lastContactDate)+(daysSince!==''?' ('+daysSince+' days ago)':'')+'</span></div>':'')+
+    (a.lastContactChannel?'<div><span>Via</span><span>'+esc(a.lastContactChannel)+'</span></div>':'')+
+    (a.lastContactPerson?'<div><span>Person</span><span>'+esc(a.lastContactPerson)+'</span></div>':'')+
+    (a.lastContactSummary?'<div><span>Summary</span><span>'+esc(a.lastContactSummary)+'</span></div>':'')+
+    '</div></div>'+
+    '<div class="card '+(overdueAction?'tk':'')+'" style="'+(overdueAction?'border-color:#e5484d':'')+'"><b>Next action</b><div class="lines">'+
+    (a.nextAction?'<div><span>Action</span><b>'+esc(a.nextAction)+'</b></div>':'')+
+    (a.actionOwner?'<div><span>Owner</span><span>'+esc(a.actionOwner)+'</span></div>':'')+
+    (a.nextActionDate?'<div><span>Due</span><b style="color:'+(overdueAction?'#e5484d':'var(--ink)')+'">'+esc(a.nextActionDate)+(overdueAction?' ⚠️ OVERDUE':'')+'</b></div>':'')+
+    '</div></div>'+
+    (a.monthlyRevenue||a.proposalAmt?'<div class="card"><b>Value</b><div class="lines">'+
+    (a.proposalDate?'<div><span>Proposal sent</span><span>'+esc(a.proposalDate)+'</span></div>':'')+
+    (a.proposalAmt?'<div><span>Proposal</span><span>'+u(+a.proposalAmt)+'</span></div>':'')+
+    (a.monthlyRevenue?'<div><span>Monthly revenue</span><b>'+u(+a.monthlyRevenue)+'</b></div>':'')+
+    (a.grossMargin?'<div><span>Est. gross margin</span><span>'+esc(a.grossMargin)+'%</span></div>':'')+
+    (gp?'<div><span>Est. monthly GP</span><b>'+u(gp)+'</b></div>':'')+
+    (a.outcome?'<div><span>Outcome</span><b style="color:'+(a.outcome==='Won'?'var(--ok)':'#e5484d')+'">'+esc(a.outcome)+'</b></div>':'')+
+    (a.lossReason?'<div><span>Reason</span><span>'+esc(a.lossReason)+'</span></div>':'')+
+    '</div></div>':'')+ 
+    (a.notes?'<div class="card"><b>Notes</b><div>'+esc(a.notes)+'</div></div>':'')+
+    (isO()?'<div class="row2"><button class="p" onclick="cef=Object.assign({},CRM[\''+id+'\']);vCRMForm(\''+id+'\')">Edit</button>'+
+    '<a class="g" href="'+wl(a.phone?a.phone.replace(/[^0-9]/g,'').replace(/^0/,'256'):'',a.name+' – follow-up from Rioes Laundry')+'" target="_blank" rel="noopener">WhatsApp</a></div>':'');
+}
+
+/* Hook render and tasks for CRM */
+var _R_crm=render;
+render=function(){if(V==='crm'){nav();return vCRM()}_R_crm()};
+var _tasks_crm=tasks;
+tasks=function(){
+  var T=_tasks_crm(),now=Date.now();
+  if(isO())Object.values(CRM).forEach(function(a){
+    if(a.nextActionDate&&a.nextActionDate<td())T.push(['🏢 Overdue CRM action',esc(a.name)+': '+esc(a.nextAction||'Follow up'),a.phone?wl(a.phone.replace(/[^0-9]/g,'').replace(/^0/,'256'),'Hello, following up from Rioes Laundry regarding '+a.name):'','',"crmDet='"+a.id+"';go('crm')"]);
+  });
+  return T;
+};
+
+/* Add CRM to NAV (admin only shown via worker filter) */
+NAV.splice(NAV.findIndex(function(n){return n[0]==='subs'})+1,0,['crm','🏢','CRM']);
+/* CRM rule in ROUTE */
+var _R_orig=ROUTE;
+ROUTE=function(v){if(v==='crm'){vCRM();return}_R_orig(v)};
+
+initCRM();
 </script>
 <script>
 /* ===== PATCH 8 ===== */
@@ -1548,7 +1724,7 @@ vSet=function(){
 
 /* Date format: ld updated at source to include day of week */
 
-/* 2. Fix: Subscriptions save to Firebase directly (not via DBH) */
+/* 2. Fix: Subscriptions & CRM save to Firebase directly (not via DBH) */
 var fbstore=function(){return typeof firebase!=='undefined'&&firebase.apps&&firebase.apps.length?firebase.firestore():null};
 /* Override putSub */
 var _putSubOrig=putSub;
@@ -1557,6 +1733,20 @@ putSub=function(sub){
   var fs=fbstore();
   if(fs)fs.doc('subs/'+sub.id).set(sub).catch(function(e){console.log('subs save err',e)});
   else try{var L=JSON.parse(localStorage.getItem('rioes_subs')||'{}');L[sub.id]=sub;localStorage.setItem('rioes_subs',JSON.stringify(L))}catch(e){}
+};
+/* Override putCRM */
+var _putCRMOrig=putCRM;
+putCRM=function(a){
+  CRM[a.id]=a;
+  var fs=fbstore();
+  if(fs)fs.doc('crm/'+a.id).set(a).catch(function(e){console.log('crm save err',e)});
+  else try{var L=JSON.parse(localStorage.getItem('rioes_crm')||'{}');L[a.id]=a;localStorage.setItem('rioes_crm',JSON.stringify(L))}catch(e){}
+};
+var _delCRMOrig=delCRM;
+delCRM=function(id){
+  delete CRM[id];
+  var fs=fbstore();
+  if(fs)fs.doc('crm/'+id).delete().catch(function(){});
 };
 /* Fix initSubs to listen via firebase.auth().onAuthStateChanged */
 function initSubsCloud(){
@@ -1569,9 +1759,60 @@ function initSubsCloud(){
     },function(){});
   });
 }
-if(fbstore())initSubsCloud();
+function initCRMCloud(){
+  firebase.auth().onAuthStateChanged(function(user){
+    if(!user)return;
+    firebase.firestore().collection('crm').onSnapshot(function(snap){
+      var prev=Object.keys(CRM).length;
+      Object.keys(CRM).forEach(function(k){delete CRM[k]});
+      snap.docs.forEach(function(d){CRM[d.id]=Object.assign({id:d.id},d.data())});
+      if(!Object.keys(CRM).length&&!prev)seedCRM();
+      if(V==='crm')render();
+    },function(){});
+  });
+}
+if(fbstore()){initSubsCloud();initCRMCloud();}
 
-if(fbstore())initSubsCloud();
+/* 3. CRM search: debounced, doesn't re-render whole page on every keystroke */
+var crmSearchTimer=null;
+function crmSearchInput(val){
+  crmSv=val;
+  clearTimeout(crmSearchTimer);
+  crmSearchTimer=setTimeout(function(){
+    var el=document.getElementById('crmResults');
+    if(!el){render();return;}
+    var all=Object.values(CRM).sort(function(a,b){return(a.id||'').localeCompare(b.id||'')});
+    var filt=crmFilt==='All'?all:all.filter(function(a){return a.stage===crmFilt||a.sector===crmFilt});
+    if(crmSv)filt=filt.filter(function(a){return(a.name+' '+a.sector+' '+(a.location||'')+' '+(a.id||'')).toLowerCase().indexOf(crmSv.toLowerCase())>=0});
+    el.innerHTML=filt.map(crmCard).join('')||(filt.length?'':'<div class="card mut">No prospects match.</div>');
+  },250);
+}
+/* Patch vCRM to use crmSearchInput and add id=crmResults to list div */
+var _vCRMOrig=vCRM;
+vCRM=function(){
+  if(crmDet)return vCRMDetail(crmDet);
+  if(crmNew)return vCRMForm(null);
+  var all=Object.values(CRM).sort(function(a,b){return(a.id||'').localeCompare(b.id||'')});
+  var stCounts={};CRM_STAGES.forEach(function(s){stCounts[s]=all.filter(function(a){return a.stage===s}).length});
+  var active=all.filter(function(a){return['Contacted','Discovery','Qualified','Meeting','Proposal','Pilot'].indexOf(a.stage)>=0});
+  var won=all.filter(function(a){return a.stage==='Won'});
+  var totalRev=active.reduce(function(a,x){return a+(+x.monthlyRevenue||0)},0);
+  var filt=crmFilt==='All'?all:all.filter(function(a){return a.stage===crmFilt||a.sector===crmFilt});
+  if(crmSv)filt=filt.filter(function(a){return(a.name+' '+a.sector+' '+(a.location||'')+' '+(a.id||'')).toLowerCase().indexOf(crmSv.toLowerCase())>=0});
+  $('#view').innerHTML='<h2>Commercial pipeline</h2>'+
+    '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr));margin-bottom:10px">'+
+    '<div class="stat">Prospects<b>'+all.length+'</b></div>'+
+    '<div class="stat">Active<b>'+active.length+'</b></div>'+
+    '<div class="stat">Won<b style="color:var(--ok)">'+won.length+'</b></div>'+
+    '<div class="stat">Pipeline<b>'+u(totalRev)+'<span class="mut" style="font-size:11px">/mo</span></b></div>'+
+    '</div>'+
+    (isO()?'<div class="row2" style="margin-bottom:10px"><button class="p" onclick="crmNew=true;cef=crmEmpty();crmDet=null;render()">+ Add prospect</button></div>':'')+
+    '<div class="chips">'+['All',...CRM_STAGES,...CRM_SECTORS].map(function(x){return'<button class="chip '+(crmFilt===x?'on':'')+'" onclick="crmFilt=\''+x+'\';crmSv=\'\';render()">'+x+(stCounts[x]?' ('+stCounts[x]+')':'')+'</button>'}).join('')+'</div>'+
+    '<input id="crmSrch" placeholder="Search name, sector, location or ID" value="'+esc(crmSv)+'" oninput="crmSearchInput(this.value)" style="margin:8px 0">'+
+    '<div id="crmResults">'+filt.map(crmCard).join('')+(filt.length?'':'<div class="card mut">No prospects match.</div>')+'</div>';
+  /* Keep cursor in search box after re-render */
+  var srch=document.getElementById('crmSrch');if(srch&&crmSv){srch.focus();srch.selectionStart=srch.selectionEnd=srch.value.length;}
+};
 
 /* 4. Phone number optional in new client form */
 var _saveCOrig=saveC;
@@ -1817,437 +2058,4 @@ vClientDetail=function(p){
 };
 
 /* Nudge grouping: already built into tk source */
-</script>
-
-
-<script>
-/* ===== Rioes dashboard refresh ===== */
-(function(){
-  function localDateInput(ts){
-    var d=new Date(ts);
-    return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-  }
-  function money(v){return u(Math.round(+v||0))}
-  function readStore(k){try{return JSON.parse(localStorage.getItem(k)||'{}')}catch(e){return {}}}
-  function writeStore(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-  function htmlSafe(v){return esc(String(v==null?'':v))}
-  function dateLabel(ts){return new Date(ts).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}
-  function orderLabel(o){return 'RL'+o.id+' · '+(nm(o.ph)||o.ph)}
-  function countOrdersFor(p){return D.o.filter(function(o){return o.ph===p})}
-  function lastOrderFor(p){var a=countOrdersFor(p).sort(function(x,y){return y.t-x.t});return a[0]||null}
-  function getCompareDateRange(from,to){
-    if(!P6.compareFrom||!P6.compareTo)return null;
-    var aa=P6.compareFrom.split('-').map(Number),bb=P6.compareTo.split('-').map(Number);
-    var a=new Date(aa[0],aa[1]-1,aa[2]),z=new Date(bb[0],bb[1]-1,bb[2]);
-    if(!isFinite(a.getTime())||!isFinite(z.getTime())||z<a)return null;
-    return {a:a.getTime(),b:new Date(z.getFullYear(),z.getMonth(),z.getDate()+1).getTime()};
-  }
-  P6.compareFrom=P6.compareFrom||'';
-  P6.compareTo=P6.compareTo||'';
-  p6CmpRange=function(a,b){
-    if(P6.cmpMode==='prev'){var len=b-a;return {a:a-len,b:a};}
-    if(P6.cmpMode==='custom')return getCompareDateRange(a,b);
-    return null;
-  };
-  window.p6SetCompareFrom=function(v){P6.compareFrom=v;vRep()};
-  window.p6SetCompareTo=function(v){P6.compareTo=v;vRep()};
-  p6SetCustomFrom=function(v){P6.cmpFrom=v;P6.presetV='custom';vRep()};
-  p6SetCustomTo=function(v){P6.cmpTo=v;P6.presetV='custom';vRep()};
-  p6Run=function(){
-    var v=P6.presetV||'30';
-    if(v==='custom'){
-      if(!P6.cmpFrom||!P6.cmpTo){toast('Choose both From and To dates');return;}
-      var aa=P6.cmpFrom.split('-').map(Number),bb=P6.cmpTo.split('-').map(Number);
-      var a=new Date(aa[0],aa[1]-1,aa[2]),z=new Date(bb[0],bb[1]-1,bb[2]);
-      if(!isFinite(a.getTime())||!isFinite(z.getTime())||z<a){toast('To Date must be on or after From Date');return;}
-      P6.customA=a.getTime();P6.customB=new Date(z.getFullYear(),z.getMonth(),z.getDate()+1).getTime();P6.period=0;
-    }else{
-      var r=p6PresetRange(v);
-      if(r){P6.period=0;P6.customA=r.a;P6.customB=r.b;P6.cmpFrom=r.fStr;P6.cmpTo=r.tStr;}
-    }
-    vRep();
-  };
-  buildPeriodBar=function(){
-    var selV=P6.presetV||'30';
-    var presets=[['today','Today'],['this_week','This Week'],['this_month','This Month'],['last_month','Previous Month'],['30','Last 30 Days'],['90','Last 90 Days'],['0','All Time'],['custom','Custom Range']];
-    var opts=presets.map(function(p){return '<option value="'+p[0]+'"'+(selV===p[0]?' selected':'')+'>'+p[1]+'</option>';}).join('');
-    var fromVal=P6.cmpFrom||'',toVal=P6.cmpTo||'';
-    var compareOpts=[['none','No comparison'],['prev','Previous period'],['custom','Custom comparison period']].map(function(p){return '<option value="'+p[0]+'"'+(P6.cmpMode===p[0]?' selected':'')+'>'+p[1]+'</option>';}).join('');
-    var primaryCustom=selV==='custom'?
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px"><label>From date<input type="date" value="'+fromVal+'" onchange="p6SetCustomFrom(this.value)" style="display:block;width:100%;margin-top:4px"></label><label>To date<input type="date" value="'+toVal+'" onchange="p6SetCustomTo(this.value)" style="display:block;width:100%;margin-top:4px"></label></div>':'';
-    var compareCustom=P6.cmpMode==='custom'?
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0"><label>Compare from<input type="date" value="'+(P6.compareFrom||'')+'" onchange="p6SetCompareFrom(this.value)" style="display:block;width:100%;margin-top:4px"></label><label>Compare to<input type="date" value="'+(P6.compareTo||'')+'" onchange="p6SetCompareTo(this.value)" style="display:block;width:100%;margin-top:4px"></label></div><div class="mut" style="margin-bottom:10px">Choose a complete comparison window. The end date is included.</div>':'';
-    return '<div class="card" style="padding:14px 16px;margin-bottom:10px"><div style="font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Reporting period</div>'+
-      '<select onchange="p6SetPreset(this.value)" style="width:100%;margin-bottom:12px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)">'+opts+'</select>'+
-      primaryCustom+
-      '<div style="border-top:1px solid var(--line);margin:10px 0"></div><div style="font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Compare with</div>'+
-      '<select onchange="P6.cmpMode=this.value;vRep()" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)">'+compareOpts+'</select>'+
-      compareCustom+
-      '<div class="row2" style="margin-top:12px"><button class="p" style="flex:1" onclick="p6Run()">Apply report</button><button class="g" onclick="exportPDF()">Print</button></div></div>';
-  };
-
-  /* Orders: preserve the working tab and restore the sort controls in-place. */
-  var orderPayFilter='all';
-  var rioOrderSort='newest';
-  vOrders=function(){
-    $('#view').innerHTML='<h2>Orders</h2>'+
-      '<input id="orderSearch" placeholder="Search client, phone or order number" value="'+htmlSafe(q||'')+'" oninput="q=this.value;ol()" style="margin-bottom:10px">'+
-      '<div class="mut" style="margin:4px 0 6px">Order status</div>'+
-      '<div class="chips">'+['All'].concat(S).map(function(x){return '<button class="chip '+((f||'All')===x?'on':'')+'" onclick="f='+JSON.stringify(x)+';vOrders()">'+htmlSafe(x)+'</button>';}).join('')+'</div>'+
-      '<div class="mut" style="margin:10px 0 6px">Payment</div>'+
-      '<div class="chips">'+
-        '<button class="chip '+(orderPayFilter==='all'?'on':'')+'" onclick="orderPayFilter=\'all\';vOrders()">All</button>'+
-        '<button class="chip '+(orderPayFilter==='unpaid'?'on':'')+'" onclick="orderPayFilter=\'unpaid\';vOrders()">Unpaid 💰</button>'+
-        '<button class="chip '+(orderPayFilter==='paid'?'on':'')+'" onclick="orderPayFilter=\'paid\';vOrders()">Fully paid ✓</button>'+
-      '</div>'+
-      '<div class="row2" style="align-items:center;margin:10px 0"><label for="rioOrderSort" style="margin:0">Sort orders</label>'+
-      '<select id="rioOrderSort" onchange="rioOrderSort=this.value;ol()" style="flex:1;min-width:160px">'+
-        '<option value="newest" '+(rioOrderSort==='newest'?'selected':'')+'>Newest first</option>'+
-        '<option value="oldest" '+(rioOrderSort==='oldest'?'selected':'')+'>Oldest first</option>'+
-        '<option value="id-desc" '+(rioOrderSort==='id-desc'?'selected':'')+'>Order number: high to low</option>'+
-        '<option value="id-asc" '+(rioOrderSort==='id-asc'?'selected':'')+'>Order number: low to high</option>'+
-        '<option value="total-desc" '+(rioOrderSort==='total-desc'?'selected':'')+'>Highest total first</option>'+
-        '<option value="total-asc" '+(rioOrderSort==='total-asc'?'selected':'')+'>Lowest total first</option>'+
-      '</select></div><div id="ol" class="cols"></div>';
-    ol();
-    if(typeof clk==='function')clk();
-  };
-  ol=function(){
-    var t=(q||'').toLowerCase().replace(/^rl(?=\d)/,'');
-    var r=(D.o||[]).filter(function(o){
-      var matchesStage=(f||'All')==='All'||o.st===(f||'All');
-      var outstanding=Math.max(0,Number(bal(o))||0);
-      var matchesPay=orderPayFilter==='all'||(orderPayFilter==='unpaid'?outstanding>0:outstanding<=0);
-      var matchesText=!t||(String(o.id)+' '+nm(o.ph)+' '+o.ph).toLowerCase().includes(t);
-      return matchesStage&&matchesPay&&matchesText;
-    });
-    r.sort(function(a,b){
-      if(rioOrderSort==='oldest')return (+a.t||0)-(+b.t||0);
-      if(rioOrderSort==='id-asc')return (+a.id||0)-(+b.id||0);
-      if(rioOrderSort==='id-desc')return (+b.id||0)-(+a.id||0);
-      if(rioOrderSort==='total-desc')return (+b.net||0)-(+a.net||0);
-      if(rioOrderSort==='total-asc')return (+a.net||0)-(+b.net||0);
-      return (+b.t||0)-(+a.t||0);
-    });
-    var host=$('#ol');
-    if(host)host.innerHTML=r.map(oc).join('')||'<div class="card mut">Nothing matches these filters.</div>';
-  };
-
-  /* Received date is system-stamped at creation. Editing remains in Edit Order. */
-  var _rioVNew=vNew;
-  vNew=function(){
-    draft.dt='';
-    _rioVNew();
-    var dates=document.querySelectorAll('#view input[type="date"]');
-    if(dates.length){
-      var received=dates[0],lab=received.previousElementSibling;
-      if(lab&&lab.tagName==='LABEL')lab.remove();
-      received.remove();
-    }
-    draft.dt='';
-  };
-  var _rioPlace=place;
-  place=function(){draft.dt='';_rioPlace();};
-  var _rioVEdit=vEdit;
-  vEdit=function(){
-    _rioVEdit();
-    var dates=document.querySelectorAll('#view input[type="date"]');
-    if(dates.length&&ed&&ed.t)dates[0].value=localDateInput(ed.t);
-  };
-  var _rioOc=oc;
-  oc=function(o){
-    var h=_rioOc(o);
-    var received='Received: '+dateLabel(o.t)+' · '+new Date(o.t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-    h=h.replace(/Received: <input type="date"[^>]*>[^<]*/,received);
-    return h;
-  };
-
-  /* Clients: restore the original all-clients list. */
-  var _rioVcust=vCust;
-  vCust=function(){
-    _rioVcust();
-    if(cliDet)return;
-    cl();
-  };
-  cl=function(){
-    var host=$('#cl');if(!host)return;
-    var term=(q||'').toLowerCase(),now=Date.now();
-    var arr=Object.entries(D.c).filter(function(pair){
-      var p=pair[0],c=pair[1];
-      if(term&&!(String(c.name||'')+' '+p).toLowerCase().includes(term))return false;
-      if(seg){var lo=lastOrd(p);if(!lo||now-lo<seg*DAY)return false;}
-      return true;
-    });
-    function metrics(p,c){
-      var orders=countOrdersFor(p),unpaid=orders.reduce(function(a,o){return a+Math.max(0,bal(o))},0);
-      var ts=orders.map(function(o){return o.t});
-      return {orders:orders.length,last:ts.length?Math.max.apply(null,ts):0,first:ts.length?Math.min.apply(null,ts):0,unpaid:unpaid,spent:orders.reduce(function(a,o){return a+(+o.net||0)},0)};
-    }
-    arr.sort(function(a,b){return String(a[1].name||'').localeCompare(String(b[1].name||''));});
-    host.innerHTML=arr.map(function(pair){
-      var p=pair[0],c=pair[1],m=metrics(p,c);
-      return '<div class="card"><div class="row"><b style="cursor:pointer;color:var(--sky2)" onclick="cliDet=\''+p+'\';render()">'+htmlSafe(c.name||'Unnamed client')+'</b><span class="tag">'+m.orders+' orders</span></div>'+
-        '<div class="mut">+'+htmlSafe(p)+' · Last order: '+(m.last?dateLabel(m.last):'Never')+'</div>'+
-        '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-top:8px"><div class="stat">Total spent<b>'+money(m.spent)+'</b></div><div class="stat">Loyalty points<b>'+(+c.pts||0)+'</b></div><div class="stat">Balance due<b style="color:'+(m.unpaid?'#e5484d':'var(--ok)')+'">'+money(m.unpaid)+'</b></div></div>'+
-        '<div class="row2"><a class="g" href="'+wl(p,'Hello '+String(c.name||'').replace(/'/g,'')+', you have '+(+c.pts||0)+' loyalty points at Rioes Laundry. Bring your next load and redeem them!')+'" target="_blank" rel="noopener">Points reminder</a>'+
-        (isO()?'<button class="g" onclick="editC(\''+p+'\')">Edit</button><button class="g" onclick="delC(\''+p+'\')">'+(rm===p?'Tap again to remove':'Remove client')+'</button>':'')+
-        '</div></div>';
-    }).join('')||'<div class="card mut">No clients match this search or filter.</div>';
-  };
-
-  /* Reach: a focused contact queue with persistent dismiss controls. */
-  var reachDismissed=readStore('rioes_reach_dismissed');
-  function reachKey(x){var lo=lastOrderFor(x.p);return x.p+'|'+(lo?lo.t:0);}
-  window.dismissReach=function(p){
-    var lo=lastOrderFor(p);reachDismissed[p+'|'+(lo?lo.t:0)]=Date.now();writeStore('rioes_reach_dismissed',reachDismissed);vReach();
-  };
-  window.restoreReach=function(){reachDismissed={};writeStore('rioes_reach_dismissed',reachDismissed);vReach();};
-  vReach=function(){
-    var all=suggest(),L=all.filter(function(x){return !reachDismissed[reachKey(x)]}),sel=L.filter(function(x){return !rx[x.p]}),next=sel[0];
-    var txt=function(x){return fill(WA.weekly,{name:x.c.name});};
-    var cards=L.map(function(x){
-      return '<div class="card"><div class="row"><b>'+htmlSafe(x.c.name)+'</b><span class="tag">'+(x.over>0?x.over+' days overdue':'Due soon')+'</span></div>'+
-        '<div class="mut">Usual order cycle: about '+x.gap+' days · Last order '+x.days+' days ago</div>'+
-        '<div class="row2"><a class="p" href="'+wl(x.p,txt(x))+'" target="_blank" rel="noopener" onclick="markW(\''+x.p+'\')">Open WhatsApp</a><button class="g" onclick="dismissReach(\''+x.p+'\')">Dismiss reminder</button></div></div>';
-    }).join('');
-    $('#view').innerHTML='<h2>Reach</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))"><div class="stat">Due to contact<b>'+L.length+'</b></div><div class="stat">Overdue<b>'+L.filter(function(x){return x.over>0}).length+'</b></div><div class="stat">Dismissed<b>'+Object.keys(reachDismissed).length+'</b></div></div>'+
-      '<div class="card"><b>Weekly message template</b><div class="mut">Use {name} for the client name. Changes are saved to your settings.</div><textarea rows="4" onchange="WA.weekly=this.value;cs();vReach()" style="width:100%;margin-top:8px">'+htmlSafe(WA.weekly)+'</textarea><div class="row2"><button class="g" onclick="restoreReach()">Restore dismissed reminders</button></div></div>'+
-      (next?'<div class="card" style="border:1px solid var(--sky)"><b>Next suggested contact</b><div style="margin:6px 0 10px">'+htmlSafe(next.c.name)+' · '+next.days+' days since last order</div><a class="p" href="'+wl(next.p,txt(next))+'" target="_blank" rel="noopener" onclick="markW(\''+next.p+'\')">Contact next client ('+sel.length+' remaining)</a></div>':'')+
-      '<h3 style="margin:16px 0 8px">Contact queue</h3><div class="cols">'+(cards||'<div class="card mut">No clients are due for a reach-out right now.</div>')+'</div>';
-  };
-
-  /* Lapsed client reminders can be dismissed without changing customer/order data. */
-  var lapsedDismissed=readStore('rioes_lapsed_dismissed');
-  window.dismissLapsed=function(p,t){lapsedDismissed[p+'|'+t]=Date.now();writeStore('rioes_lapsed_dismissed',lapsedDismissed);vRep();};
-  window.restoreLapsed=function(){lapsedDismissed={};writeStore('rioes_lapsed_dismissed',lapsedDismissed);vRep();};
-  /* Tasks: grouped, collapsible and individually dismissible. */
-  var taskDismissed=readStore('rioes_task_dismissed');
-  function taskKey(x){return String(x[0]||'')+'|'+String(x[1]||'');}
-  window.dismissTask=function(k){taskDismissed[k]=Date.now();writeStore('rioes_task_dismissed',taskDismissed);vWork();};
-  window.restoreTasks=function(){taskDismissed={};writeStore('rioes_task_dismissed',taskDismissed);vWork();};
-  vWork=function(){
-    var T=tasks().filter(function(x){return !taskDismissed[taskKey(x)]});
-    var groups={};T.forEach(function(x){var k=String(x[0]||'Other');(groups[k]=groups[k]||[]).push(x);});
-    var keys=Object.keys(groups).sort(function(a,b){return a.localeCompare(b);});
-    $('#view').innerHTML='<h2>Tasks</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))"><div class="stat">Open reminders<b>'+T.length+'</b></div><div class="stat">Task groups<b>'+keys.length+'</b></div></div>'+
-      '<div class="row2"><button class="g" onclick="restoreTasks()">Restore dismissed tasks</button><button class="g" onclick="document.querySelectorAll(\'#taskGroups details\').forEach(function(x){x.open=true})">Expand all</button><button class="g" onclick="document.querySelectorAll(\'#taskGroups details\').forEach(function(x){x.open=false})">Collapse all</button></div>'+
-      '<div id="taskGroups">'+(keys.map(function(k,i){
-        var items=groups[k];
-        return '<details class="card" '+(i===0?'open':'')+'><summary style="cursor:pointer;font-weight:700;padding:4px 0">'+htmlSafe(k)+' <span class="tag">'+items.length+'</span></summary>'+
-          items.map(function(x){
-            var link=x[2]?'<a class="g" href="'+x[2]+'" target="_blank" rel="noopener">Open action</a>':'';
-            var action=x[3]?'<button class="p" onclick="'+String(x[3]).replace(/"/g,'&quot;')+'">Mark handled</button>':'';
-            return '<div style="border-top:1px solid var(--line);padding-top:10px;margin-top:10px"><b>'+htmlSafe(x[1]||k)+'</b><div class="row2">'+link+action+'<button class="g" onclick="dismissTask('+JSON.stringify(taskKey(x)).replace(/"/g,'&quot;')+')">Dismiss</button></div></div>';
-          }).join('')+'</details>';
-      }).join('')||'<div class="card mut">No open tasks. Enjoy the rare moment of peace.</div>')+'</div>';
-  };
-
-  /* Smarter weekly forecast: weighted baseline, robust trend and damped projections. */
-  forecast=function(){
-    if(D.o.length<7)return null;
-    var now=Date.now(),weeks=[];
-    for(var w=8;w>=1;w--){
-      var b=now-(w-1)*7*DAY6,a=b-7*DAY6;
-      var vals=D.o.filter(function(o){return o.t>=a&&o.t<b}).map(function(o){return +o.net||0;});
-      weeks.push(vals.reduce(function(sum,v){return sum+v;},0));
-    }
-    var active=weeks.filter(function(v){return v>0;}).length;
-    if(active<3)return null;
-    var sorted=weeks.slice().sort(function(a,b){return a-b;}),median=(sorted[3]+sorted[4])/2;
-    var clean=weeks.map(function(v){return median>0?Math.min(v,median*3):v;});
-    var weights=[1,2,3,4,5,6,7,8],weighted=clean.reduce(function(sum,v,i){return sum+v*weights[i];},0)/weights.reduce(function(a,b){return a+b;},0);
-    var oldAvg=(clean[0]+clean[1]+clean[2]+clean[3])/4, recentAvg=(clean[4]+clean[5]+clean[6]+clean[7])/4;
-    var trend=(recentAvg-oldAvg)/4;
-    var cap=Math.max(weighted*0.15,1),dampedTrend=Math.max(-cap,Math.min(cap,trend));
-    var next=Array.from({length:4},function(_,i){return Math.max(0,Math.round(weighted+dampedTrend*(1-Math.pow(0.58,i+1))/(1-0.58)));});
-    return {weeks:weeks,avg:weighted,trend:dampedTrend,next4:next,method:'8-week weighted moving average + capped, damped trend',activeWeeks:active};
-  };
-
-  function reportShell(body){
-    var tabs=[['overview','Overview'],['pl','P&L'],['charts','Analytics'],['lapsed','Lapsed clients'],['forecast','Forecast']];
-    return '<h2>Reports</h2>'+buildPeriodBar()+'<div class="chips" style="margin-bottom:12px">'+tabs.map(function(t){return '<button class="chip '+(P6.tab===t[0]?'on':'')+'" onclick="P6.tab=\''+t[0]+'\';vRep()">'+t[1]+'</button>';}).join('')+'</div>'+body;
-  }
-  function addCanvasChart(id,type,labels,datasets,options){
-    var el=document.getElementById(id);if(!el||typeof Chart==='undefined')return;
-    if(chartReg[id]){try{chartReg[id].destroy()}catch(e){}}
-    chartReg[id]=new Chart(el,{type:type,data:{labels:labels,datasets:datasets},options:Object.assign({
-      responsive:true,maintainAspectRatio:false,animation:{duration:650},
-      plugins:{legend:{position:type==='pie'||type==='doughnut'?'bottom':'top',labels:{color:'#456276',usePointStyle:true,boxWidth:9,padding:14}}},
-      interaction:{mode:'index',intersect:false}
-    },options||{})});
-  }
-  function renderModernCharts(){
-    var r=p6Range(),cur=p6Agg(r.a,r.b),exp=p6Exp(r.a,r.b),sub=p6SubRev(r.a,r.b);
-    var service=Object.entries(cur.S).sort(function(a,b){return b[1]-a[1];}).slice(0,8);
-    var statuses={};D.o.filter(function(o){return o.t>=r.a&&o.t<r.b;}).forEach(function(o){statuses[o.st]=(statuses[o.st]||0)+1;});
-    var clients=Object.entries(cur.C).sort(function(a,b){return b[1]-a[1];}).slice(0,8);
-    var weeks=[],labels=[];
-    for(var i=11;i>=0;i--){
-      var end=Date.now()-i*7*DAY6,start=end-7*DAY6;
-      var os=D.o.filter(function(o){return o.t>=start&&o.t<end;});
-      labels.push(new Date(end).toLocaleDateString('en-GB',{day:'numeric',month:'short'}));
-      weeks.push({rev:os.reduce(function(a,o){return a+o.net;},0),cash:os.reduce(function(a,o){return a+(o.pays&&o.pays.length?o.pays.filter(function(p){return p.t>=start&&p.t<end&&p.m!=='Account credit';}).reduce(function(s,p){return s+p.a;},0):((o.t>=start&&o.t<end)?o.paid:0));},0)});
-    }
-    $('#view').innerHTML=reportShell(
-      '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))"><div class="stat">Revenue earned<b>'+money(cur.rev+sub)+'</b></div><div class="stat">Cash collected<b>'+money(cur.cash)+'</b></div><div class="stat">Orders<b>'+cur.n+'</b></div><div class="stat">Expenses<b>'+money(exp.total)+'</b></div></div>'+
-      '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px">'+
-      '<div class="card"><b>Revenue and cash trend</b><div class="mut">Rolling 12 weeks · UGX</div><div style="height:260px;margin-top:12px"><canvas id="rioTrend"></canvas></div></div>'+
-      '<div class="card"><b>Revenue mix by service</b><div class="mut">Which services contribute most to billed revenue</div><div style="height:260px;margin-top:12px"><canvas id="rioService"></canvas></div></div>'+
-      '<div class="card"><b>Orders by workflow status</b><div class="mut">Workload distribution for the selected period</div><div style="height:260px;margin-top:12px"><canvas id="rioStatus"></canvas></div></div>'+
-      '<div class="card"><b>Top clients by revenue</b><div class="mut">Selected period · UGX</div><div style="height:260px;margin-top:12px"><canvas id="rioClients"></canvas></div></div>'+
-      '<div class="card"><b>Expense breakdown</b><div class="mut">Approved expenses in the selected period</div><div style="height:260px;margin-top:12px"><canvas id="rioExpenses"></canvas></div></div>'+
-      '</div>');
-    setTimeout(function(){
-      addCanvasChart('rioTrend','line',labels,[{label:'Revenue',data:weeks.map(function(x){return Math.round(x.rev);}),borderColor:'#178fc4',backgroundColor:'rgba(23,143,196,.12)',fill:true,tension:.32,pointRadius:2},{label:'Cash collected',data:weeks.map(function(x){return Math.round(x.cash);}),borderColor:'#15966b',backgroundColor:'rgba(21,150,107,.08)',fill:false,tension:.32,pointRadius:2}],{scales:{y:{beginAtZero:true,ticks:{callback:function(v){return new Intl.NumberFormat('en',{notation:'compact'}).format(v);}}}}});
-      addCanvasChart('rioService','doughnut',service.map(function(x){return x[0];}),[{data:service.map(function(x){return Math.round(x[1]);}),backgroundColor:['#168fc4','#15966b','#f2a541','#7c6ee6','#e66c91','#36a6a1','#8798a5','#d36b39'],borderWidth:2,borderColor:'#fff'}],{cutout:'62%'});
-      addCanvasChart('rioStatus','pie',Object.keys(statuses),[{data:Object.keys(statuses).map(function(k){return statuses[k];}),backgroundColor:['#168fc4','#15966b','#f2a541','#7c6ee6','#e66c91'],borderWidth:2,borderColor:'#fff'}]);
-      addCanvasChart('rioClients','bar',clients.map(function(x){return nm(x[0])||x[0];}),[{label:'Revenue',data:clients.map(function(x){return Math.round(x[1]);}),backgroundColor:'rgba(22,143,196,.78)',borderRadius:6}],{indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,ticks:{callback:function(v){return new Intl.NumberFormat('en',{notation:'compact'}).format(v);}}}}});
-      var cats=Object.entries(exp.cats).sort(function(a,b){return b[1]-a[1];});
-      addCanvasChart('rioExpenses','doughnut',cats.map(function(x){return x[0];}),[{data:cats.map(function(x){return Math.round(x[1]);}),backgroundColor:['#e66c91','#f2a541','#7c6ee6','#168fc4','#15966b','#36a6a1','#8798a5'],borderWidth:2,borderColor:'#fff'}],{cutout:'58%'});
-    },80);
-  }
-  function renderModernForecast(){
-    var fc=forecast();
-    var body=fc?
-      '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr))"><div class="stat">Weighted baseline / week<b>'+money(fc.avg)+'</b></div><div class="stat">Trend signal<b style="color:'+(fc.trend>=0?'var(--ok)':'#e5484d')+'">'+(fc.trend>=0?'Growing':'Declining')+'</b><div class="mut">'+money(Math.abs(fc.trend))+' per week before damping</div></div><div class="stat">History used<b>'+fc.activeWeeks+' active weeks</b></div></div>'+
-      '<div class="card"><b>Four-week revenue outlook</b><div class="mut">Method: '+fc.method+'. Recent performance has more weight; trend impact fades over time and is capped to reduce overreaction to one unusual week.</div><div style="height:280px;margin-top:12px"><canvas id="rioForecast"></canvas></div></div>'+
-      '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">'+fc.next4.map(function(v,i){return '<div class="card"><div class="mut">Week '+(i+1)+'</div><b style="font-size:22px">'+money(v)+'</b><div class="mut">'+(v>fc.avg?'Above weighted baseline':v<fc.avg?'Below weighted baseline':'Near baseline')+'</div></div>';}).join('')+'</div>'+
-      '<div class="card mut">Forecasts are estimates, not promises. Sparse order history and unusual promotions, school holidays or major contracts can distort the result. Compare the forecast with actual weekly revenue as new orders arrive.</div>':
-      '<div class="card mut">There is not enough consistent history for a reliable forecast yet. Aim for at least seven orders spread across three or more weeks. The system avoids pretending a straight line is a crystal ball.</div>';
-    $('#view').innerHTML=reportShell(body);
-    if(fc)setTimeout(function(){
-      var hist=fc.weeks.map(function(v){return Math.round(v);});
-      addCanvasChart('rioForecast','line',['W-7','W-6','W-5','W-4','W-3','W-2','W-1','Latest','+1 wk','+2 wk','+3 wk','+4 wk'],[
-        {label:'Actual weekly revenue',data:hist.concat([null,null,null,null]),borderColor:'#168fc4',backgroundColor:'rgba(22,143,196,.1)',fill:true,tension:.25,pointRadius:2},
-        {label:'Forecast',data:Array(7).fill(null).concat([hist[7]]).concat(fc.next4.map(function(v){return Math.round(v);})),borderColor:'#15966b',backgroundColor:'rgba(21,150,107,.08)',borderDash:[6,4],fill:false,tension:.25,pointRadius:3}
-      ],{scales:{y:{beginAtZero:true,ticks:{callback:function(v){return new Intl.NumberFormat('en',{notation:'compact'}).format(v);}}}}});
-    },80);
-  }
-  function renderModernOverview(){
-    var r=p6Range(),cur=p6Agg(r.a,r.b),exp=p6Exp(r.a,r.b),sub=p6SubRev(r.a,r.b),cr=p6CmpRange(r.a,r.b),prev=cr?p6Agg(cr.a,cr.b):null;
-    var totalRev=cur.rev+sub,gross=totalRev-exp.total;
-    var orders=D.o.filter(function(o){return o.t>=r.a&&o.t<r.b;});
-    var paidOrders=orders.filter(function(o){return bal(o)<=0;}).length;
-    var topService=Object.entries(cur.S).sort(function(a,b){return b[1]-a[1];})[0];
-    var topClient=Object.entries(cur.C).sort(function(a,b){return b[1]-a[1];})[0];
-    var bestDay=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][cur.weekday.indexOf(Math.max.apply(null,cur.weekday))];
-    var repeatRate=cur.clients?Math.round(cur.ret/cur.clients*100):0;
-    function delta(now,before){if(!before)return 'No comparison data';var pct=(now-before)/Math.abs(before||1)*100;return (pct>=0?'▲ ':'▼ ')+Math.abs(Math.round(pct))+'% vs comparison';}
-    var insights=[
-      ['Revenue movement',prev?delta(totalRev,prev.rev+p6SubRev(cr.a,cr.b)):'Choose a comparison period to see movement.',prev&&totalRev>prev.rev+p6SubRev(cr.a,cr.b)?'var(--ok)':'var(--sky2)'],
-      ['Collection picture',paidOrders+' of '+orders.length+' orders are fully paid in this period. Outstanding balances are '+money(cur.owed)+'.','var(--sky2)'],
-      ['Service mix',topService?topService[0]+' leads with '+money(topService[1])+' in item revenue.':'No service revenue recorded for this period.','var(--sky2)'],
-      ['Client concentration',topClient?'Top client: '+(nm(topClient[0])||topClient[0])+' · '+money(topClient[1])+'.':'No client revenue to rank.','var(--sky2)'],
-      ['Repeat business',repeatRate+'% of active clients in this period had ordered before the selected period.','var(--sky2)'],
-      ['Busiest revenue day',bestDay+' is currently the strongest day by billed order revenue.','var(--sky2)'],
-      ['Profit snapshot','Estimated gross result: '+money(gross)+' after '+money(exp.total)+' in approved expenses. Subscription revenue is included.','var(--ok)']
-    ];
-    $('#view').innerHTML=reportShell(
-      '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))"><div class="stat">Revenue earned<b>'+money(totalRev)+'</b><div class="mut">'+(prev?delta(totalRev,prev.rev+p6SubRev(cr.a,cr.b)):'Selected period')+'</div></div><div class="stat">Cash collected<b>'+money(cur.cash)+'</b><div class="mut">'+cur.n+' orders</div></div><div class="stat">Average order value<b>'+money(cur.aov)+'</b></div><div class="stat">Approved expenses<b>'+money(exp.total)+'</b></div><div class="stat">Gross result<b style="color:'+(gross>=0?'var(--ok)':'#e5484d')+'">'+money(gross)+'</b></div><div class="stat">Unpaid balance<b>'+money(cur.owed)+'</b></div></div>'+
-      '<div class="card"><b>Business insights</b><div class="mut">These observations use the selected reporting period and available order/payment records.</div>'+insights.map(function(x){return '<div style="border-top:1px solid var(--line);padding:11px 0"><b style="color:'+x[2]+'">'+htmlSafe(x[0])+'</b><div style="margin-top:4px">'+htmlSafe(x[1])+'</div></div>';}).join('')+'</div>'+
-      '<div class="card"><b>Next useful checks</b><div class="lines"><div><span>Orders fully paid</span><b>'+paidOrders+' / '+orders.length+'</b></div><div><span>Repeat clients in period</span><b>'+cur.ret+'</b></div><div><span>New clients in period</span><b>'+cur.nw+'</b></div><div><span>Revenue by service</span><span>'+Object.keys(cur.S).length+' services</span></div></div><div class="row2"><button class="p" onclick="P6.tab=\'charts\';vRep()">Open analytics</button><button class="g" onclick="P6.tab=\'forecast\';vRep()">View forecast</button></div></div>');
-  }
-  var _rioReportsOld=vRep;
-  vRep=function(){
-    _rioReportsOld();
-    if(P6.tab==='charts')renderModernCharts();
-    else if(P6.tab==='forecast')renderModernForecast();
-    else if(P6.tab==='overview')renderModernOverview();
-    else if(P6.tab==='lapsed'){
-      var L=lapsedClients().filter(function(x){return !lapsedDismissed[x.p+'|'+x.lastOrder.t];});
-      $('#view').innerHTML=reportShell('<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))"><div class="stat">Clients to win back<b>'+L.length+'</b></div><div class="stat">Dismissed reminders<b>'+Object.keys(lapsedDismissed).length+'</b></div></div><div class="row2"><button class="g" onclick="restoreLapsed()">Restore dismissed reminders</button></div>'+
-        (L.map(function(x){return '<div class="card"><div class="row"><b>'+htmlSafe(x.c.name)+'</b><span class="tag">'+x.overdue+' days overdue</span></div><div class="mut">Usually orders every ~'+x.avgGap+' days · Last order '+x.daysSince+' days ago · '+x.orders+' orders recorded</div><div class="row2"><a class="p" href="'+wl(x.p,'Hello '+String(x.c.name||'').replace(/'/g,'')+', we miss you at Rioes Laundry! It has been '+x.daysSince+' days since your last order. We would love to help with your next load.')+'" target="_blank" rel="noopener">Open WhatsApp win-back</a><button class="g" onclick="dismissLapsed(\''+x.p+'\','+x.lastOrder.t+')">Dismiss reminder</button></div></div>';}).join('')||'<div class="card mut">No active lapsed-client reminders. Nice when that happens.</div>'));
-    }
-  };
-
-  /* Refresh visual hierarchy without changing business data. */
-  var style=document.createElement('style');
-  style.textContent='.card details summary{list-style-position:inside}.card canvas{max-width:100%}.stat .mut{font-size:11px;margin-top:4px}.card summary .tag{margin-left:8px}button:disabled{opacity:.4;cursor:not-allowed}';
-  document.head.appendChild(style);
-})();
-</script>
-
-
-<script>
-/* A fresh, cleaner receipt design. Payment states are deliberately colour-coded. */
-rcpt = function(id){
-  var o=D.o.find(function(z){return String(z.id)===String(id);});
-  if(!o)return toast('Order not found');
-  var c=D.c[o.ph]||{},W=780,scale=3,items=o.items||[];
-  var H=Math.max(700,680+items.length*46+(o.express?30:0)+(o.gd?30:0)+(o.disc?30:0));
-  var cv=document.createElement('canvas');cv.width=W*scale;cv.height=H*scale;
-  var x=cv.getContext('2d');x.scale(scale,scale);x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
-  var ink='#172b3a',muted='#687d89',teal='#087eae',green='#16834a',red='#d93036';
-  function text(t,px,py,font,color,align){
-    x.font=font||'15px Arial';x.fillStyle=color||ink;x.textAlign=align||'left';x.textBaseline='alphabetic';
-    var s=String(t==null?'':t),max=(align==='right'?px-28:align==='center'?W-56:W-px-28);
-    while(s.length>3&&x.measureText(s).width>max)s=s.slice(0,-2)+'…';
-    x.fillText(s,px,py);
-  }
-  function money(v){return u(Math.max(0,Number(v)||0));}
-  x.fillStyle='#edf3f6';x.fillRect(0,0,W,H);
-  x.fillStyle='#fff';x.fillRect(20,20,W-40,H-40);
-  x.fillStyle='#172b3a';x.fillRect(20,20,W-40,125);
-  x.fillStyle='#18b6c9';x.fillRect(20,141,W-40,4);
-  text('RIOES',46,61,'bold 14px Arial','#9feaf1');
-  text('LAUNDRY & DRY CLEANING',46,92,'bold 26px Arial','#ffffff');
-  text('CUSTOMER RECEIPT  •  KAMPALA',46,120,'13px Arial','#dce9ef');
-  text('RECEIPT',W-48,62,'bold 12px Arial','#9feaf1','right');
-  text(tag(o),W-48,91,'bold 21px Arial','#ffffff','right');
-  var y=180;
-  text('BILLED TO',46,y,'bold 11px Arial',muted);
-  text(c.name||o.ph,46,y+27,'bold 20px Arial',ink);
-  text('PHONE',W-260,y,'bold 11px Arial',muted);
-  text('+'+o.ph,W-260,y+27,'bold 16px Arial',ink);
-  y+=65;
-  x.strokeStyle='#e3eaee';x.lineWidth=1;x.beginPath();x.moveTo(46,y);x.lineTo(W-46,y);x.stroke();
-  y+=27;
-  text('ORDER DATE',46,y,'bold 10px Arial',muted);
-  text(ld(o.t),46,y+22,'14px Arial',ink);
-  text(o.mode==='Delivery'?'DELIVERY':'PICKUP',W-260,y,'bold 10px Arial',muted);
-  text(o.exp||'As arranged',W-260,y+22,'14px Arial',ink);
-  y+=48;
-  x.fillStyle='#f1f6f8';x.fillRect(42,y,W-84,34);
-  text('SERVICE',54,y+22,'bold 11px Arial',muted);
-  text('QTY',W-245,y+22,'bold 11px Arial',muted,'right');
-  text('AMOUNT',W-54,y+22,'bold 11px Arial',muted,'right');
-  y+=34;
-  items.forEach(function(it){
-    var qty=Number(it.q)||0,price=(Number(it.p)||0)*qty;
-    text(it.n,54,y+25,'14px Arial',ink);
-    text(String(qty),W-245,y+25,'14px Arial',ink,'right');
-    text(money(price),W-54,y+25,'bold 14px Arial',ink,'right');
-    y+=42;x.strokeStyle='#edf1f3';x.beginPath();x.moveTo(54,y);x.lineTo(W-54,y);x.stroke();
-  });
-  y+=10;
-  var sub=items.reduce(function(a,it){return a+(Number(it.p)||0)*(Number(it.q)||0);},0);
-  text('Subtotal',W-290,y+15,'14px Arial',muted);
-  text(money(sub),W-54,y+15,'14px Arial',ink,'right');y+=29;
-  if(o.express){text('Express service',W-290,y+15,'14px Arial',muted);text(money(Math.max(0,(Number(o.gross)||0)-sub)),W-54,y+15,'14px Arial',ink,'right');y+=27;}
-  if(o.gd){text('Discount'+(o.gdl?' ('+o.gdl+')':''),W-290,y+15,'14px Arial',muted);text('-'+money(o.gd),W-54,y+15,'14px Arial',ink,'right');y+=27;}
-  if(o.disc){text('Loyalty discount',W-290,y+15,'14px Arial',muted);text('-'+money(o.disc),W-54,y+15,'14px Arial',ink,'right');y+=27;}
-  y+=6;x.fillStyle='#f2f7f9';x.fillRect(W-330,y-8,278,132);
-  text('TOTAL',W-304,y+17,'bold 12px Arial',muted);
-  text(money(o.net),W-70,y+17,'bold 19px Arial',ink,'right');
-  text('PAID BALANCE',W-304,y+54,'bold 12px Arial',green);
-  text(money(o.paid),W-70,y+54,'bold 17px Arial',green,'right');
-  text('BALANCE DUE',W-304,y+91,'bold 12px Arial',red);
-  text(money(Math.max(0,bal(o))),W-70,y+91,'bold 17px Arial',red,'right');
-  y+=158;
-  text('THANK YOU FOR CHOOSING RIOES',W/2,y,'bold 17px Arial',teal,'center');
-  text('We appreciate your business.',W/2,y+24,'13px Arial',muted,'center');
-  text('Loyalty points: '+(+c.pts||0),W/2,y+47,'13px Arial',muted,'center');
-  cv.toBlob(function(blob){
-    if(!blob)return toast('Could not create receipt image');
-    var file=new File([blob],tag(o)+'.png',{type:'image/png'});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){
-      navigator.share({files:[file],text:'Receipt '+tag(o)+' from Rioes Laundry'}).catch(function(){});
-    }else{
-      var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=tag(o)+'.png';
-      document.body.appendChild(a);a.click();a.remove();
-      setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
-      toast('High-resolution receipt saved as PNG');
-    }
-  },'image/png');
-};
 </script>
