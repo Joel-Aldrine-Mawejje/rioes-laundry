@@ -2121,3 +2121,135 @@ vClientDetail=function(p){
   document.head.appendChild(style);
 })();
 </script>
+
+
+/* Rioes usability fixes: remove client sorter/pagination, simplify orders, allow phone edits. */
+(function(){
+  var oldSaveC=saveC;
+  vCust=function(){
+    $('#view').innerHTML='<h2>Clients</h2>'+
+      '<div class="card" style="padding:16px;border:1px solid var(--line);border-radius:16px">'+
+      '<div style="font-size:17px;font-weight:750;margin-bottom:4px">'+(cf.edit?'Edit client details':'Add a new client')+'</div>'+
+      '<div class="mut" style="margin-bottom:14px">'+(cf.edit?'Update the client information below.':'Save their contact details so future orders are quicker.')+'</div>'+
+      '<label>Client name</label><input id="clientNameInput" autocomplete="name" placeholder="Full name" value="'+htmlSafe(cf.name||'')+'" oninput="cf.name=this.value">'+
+      '<label>Phone number</label><input id="clientPhoneInput" inputmode="tel" autocomplete="tel" placeholder="07xx xxx xxx" value="'+htmlSafe(cf.ph||'')+'" oninput="cf.ph=this.value">'+
+      '<label>Loyalty points</label><input type="number" min="0" value="'+htmlSafe(cf.pts||'0')+'" oninput="cf.pts=this.value">'+
+      '<div class="row2" style="margin-top:14px"><button class="p" onclick="saveC()">'+(cf.edit?'Save client changes':'Add client')+'</button>'+
+      (cf.edit?'<button class="g" onclick="cf=cfEmpty();cliDet=null;render()">Cancel</button>':'')+'</div></div>'+
+      '<input placeholder="Search clients by name or phone" value="'+htmlSafe(q||'')+'" oninput="q=this.value;cl()" style="margin:12px 0 10px">'+
+      '<div id="cl" class="cols"></div>';
+    cl();
+  };
+  saveC=function(){
+    var oldP=String(cf.oldPh||cf.ph||''),newP=ph(cf.ph),n=String(cf.name||'').trim();
+    if(!n)return toast('Enter the client name');
+    if(newP.length<10)return toast('Enter a valid phone number');
+    var editing=!!cf.edit,existing=D.c[oldP]||D.c[newP];
+    if(!editing&&D.c[newP])return toast('That number already belongs to '+D.c[newP].name);
+    if(editing&&newP!==oldP&&D.c[newP])return toast('That phone number already belongs to '+D.c[newP].name);
+    var pts=Math.max(0,Math.floor(+cf.pts||0));
+    if(editing){
+      var c=existing||{};
+      if(newP!==oldP){
+        D.c[newP]=c;delete D.c[oldP];
+        D.o.forEach(function(o){if(ph(o.ph)===oldP)o.ph=newP;});
+        if(DBH){
+          DBH.doc('clients/'+oldP).delete().catch(function(){});
+          DBH.doc('clients/'+newP).set(Object.assign({},c,{name:n,pts:pts})).catch(function(){});
+        }
+        if(last['clients/'+oldP])delete last['clients/'+oldP];
+      }
+      c.name=n;c.pts=pts;D.c[newP]=c;
+    }else D.c[newP]={name:n,pts:pts,spent:0,visits:0};
+    save();toast(editing?'Client updated':'Client added');
+    cf=cfEmpty();q='';cliDet=null;vCust();
+  };
+  editC=function(p){
+    var c=D.c[p];if(!c)return;
+    cf=cfEmpty();cf.ph=p;cf.oldPh=p;cf.name=c.name||'';cf.pts=String(c.pts||0);cf.edit=true;
+    vCust();scrollTo(0,0);
+  };
+  /* Keep a plain client list: no client sorter and no page-size/pagination controls. */
+  cl=function(){
+    var term=String(q||'').toLowerCase();
+    var arr=Object.entries(D.c).filter(function(pair){return !term||(String(pair[1].name||'')+' '+pair[0]).toLowerCase().includes(term);});
+    arr.sort(function(a,b){return String(a[1].name||'').localeCompare(String(b[1].name||''));});
+    var host=$('#cl');if(!host)return;
+    host.innerHTML=arr.map(function(pair){
+      var p=pair[0],c=pair[1],ords=D.o.filter(function(o){return ph(o.ph)===p;}),unpaid=ords.reduce(function(a,o){return a+Math.max(0,bal(o));},0);
+      return '<div class="card"><div class="row"><b style="cursor:pointer;color:var(--sky2)" onclick="cliDet=\''+p+'\';render()">'+htmlSafe(c.name||'Unnamed client')+'</b></div>'+
+        '<div class="mut">+'+htmlSafe(p)+' · '+ords.length+' orders</div>'+
+        '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin-top:8px"><div class="stat">Total spent<b>'+money(ords.reduce(function(a,o){return a+(+o.net||0);},0))+'</b></div><div class="stat">Loyalty points<b>'+(+c.pts||0)+'</b></div><div class="stat">Balance due<b style="color:'+(unpaid?'#e5484d':'var(--ok)')+'">'+money(unpaid)+'</b></div></div>'+
+        '<div class="row2"><button class="g" onclick="editC(\''+p+'\')">Edit</button><button class="g" onclick="delC(\''+p+'\')">'+(rm===p?'Tap again to remove':'Remove client')+'</button></div></div>';
+    }).join('')||'<div class="card mut">No clients found.</div>';
+    var controls=$('#clientControls');if(controls)controls.remove();var pages=$('#clientPages');if(pages)pages.remove();
+  };
+
+  /* Orders: remove page-size/pagination and apply filters/sorting to the full result set. */
+  var orderPayFilter=window.orderPayFilter||'all',orderSort=window.orderSort||'newest';
+  vOrders=function(){
+    $('#view').innerHTML='<h2>Orders</h2><input placeholder="Search client, phone or order number" value="'+htmlSafe(q||'')+'" oninput="q=this.value;ol()" style="margin-bottom:10px">'+
+      '<div class="card" style="padding:12px"><label>Order stage</label><select onchange="f=this.value;ol()" style="width:100%">'+
+      ['All'].concat(S).map(function(x){return '<option value="'+x+'"'+(f===x?' selected':'')+'>'+x+'</option>';}).join('')+
+      '</select><label>Payment status</label><select id="orderPayFilter" onchange="orderPayFilter=this.value;ol()" style="width:100%">'+
+      [['all','All payment statuses'],['unpaid','Unpaid / balance due'],['paid','Fully paid']].map(function(x){return '<option value="'+x[0]+'"'+(orderPayFilter===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+
+      '</select><label>Sort orders</label><select id="orderSort" onchange="orderSort=this.value;ol()" style="width:100%">'+
+      [['newest','Received: newest first'],['oldest','Received: oldest first'],['client','Client name A–Z'],['highest','Highest total first'],['lowest','Lowest total first'],['balance','Largest balance first']].map(function(x){return '<option value="'+x[0]+'"'+(orderSort===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+
+      '</select></div><div id="orderSummary" class="mut" style="margin:8px 2px"></div><div id="ol" class="cols"></div>';
+    ol();clk();
+  };
+  ol=function(){
+    var t=String(q||'').toLowerCase().replace(/^rl(?=\d)/,'');
+    var r=D.o.filter(function(o){
+      var b=Math.max(0,bal(o)),stage=f==='All'||o.st===f;
+      var pay=orderPayFilter==='all'||(orderPayFilter==='unpaid'?b>0:b<=0);
+      var search=!t||(String(o.id)+' '+nm(o.ph)+' '+o.ph).toLowerCase().includes(t);
+      return stage&&pay&&search;
+    });
+    r.sort(function(a,b){
+      if(orderSort==='oldest')return (+a.t||0)-(+b.t||0);
+      if(orderSort==='client')return String(nm(a.ph)||'').localeCompare(String(nm(b.ph)||''));
+      if(orderSort==='highest')return (+b.net||0)-(+a.net||0);
+      if(orderSort==='lowest')return (+a.net||0)-(+b.net||0);
+      if(orderSort==='balance')return bal(b)-bal(a);
+      return (+b.t||0)-(+a.t||0);
+    });
+    var host=$('#ol');if(host)host.innerHTML=r.map(oc).join('')||'<div class="card mut">No orders match these filters.</div>';
+    var summary=$('#orderSummary');if(summary)summary.textContent=r.length+' matching orders';
+    var pages=$('#orderPages');if(pages)pages.remove();
+  };
+
+  /* Dashboard: one cash-collected card, plus total unpaid balance. */
+  var priorRender=render;
+  render=function(){
+    priorRender();
+    if(V==='dash'){
+      var g=document.querySelector('#view .grid');
+      if(g){
+        var stats=g.querySelectorAll('.stat');
+        var cash=null;
+        stats.forEach(function(el){if(/cash in today|cash collected today/i.test(el.textContent)&&!cash)cash=el;});
+        if(cash)cash.innerHTML='Cash collected today<b>'+money(cashIn(sod(),sod()+864e5))+'</b>';
+        else g.insertAdjacentHTML('afterbegin','<div class="stat">Cash collected today<b>'+money(cashIn(sod(),sod()+864e5))+'</b></div>');
+        var unpaid=D.o.reduce(function(a,o){return a+Math.max(0,bal(o));},0);
+        g.insertAdjacentHTML('beforeend','<div class="stat">Total unpaid balance<b>'+money(unpaid)+'</b></div>');
+        var seen=false;g.querySelectorAll('.stat').forEach(function(el){if(/cash collected today/i.test(el.textContent)){if(seen)el.remove();seen=true;}});
+      }
+    }
+  };
+
+  /* Keep balances due strictly positive, and show unpaid balances as one expandable task group. */
+  var oldVWork=vWork;
+  vWork=function(){
+    oldVWork();
+    var view=$('#view');if(!view)return;
+    var cards=[].slice.call(view.querySelectorAll('.card'));
+    var unpaidCards=cards.filter(function(c){return /balance due|unpaid balance/i.test(c.textContent)&&/UGX\s*0(?:\D|$)/i.test(c.textContent)===false;});
+    if(unpaidCards.length>1){
+      var wrap=document.createElement('details');wrap.className='card';wrap.open=false;
+      var sum=document.createElement('summary');sum.style.cursor='pointer';sum.style.fontWeight='700';sum.textContent='Unpaid balances ('+unpaidCards.length+')';wrap.appendChild(sum);
+      unpaidCards.forEach(function(c){wrap.appendChild(c);});
+      var first=unpaidCards[0];first.parentNode.insertBefore(wrap,first);
+    }
+  };
+})();
