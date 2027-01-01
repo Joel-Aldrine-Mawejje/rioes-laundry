@@ -1119,12 +1119,13 @@ vRep=function(){
 
   if(P6.tab==='lapsed'){
     var lapsed=lapsedClients();
-    body='<div class="card mut" style="margin-bottom:10px">'+lapsed.length+' client'+(lapsed.length!==1?'s have':'has')+' not returned within their usual ordering cycle. The system calculates each client\'s average gap from their order history.</div>'+
+    body='<div class="card mut" style="margin-bottom:10px">'+lapsed.length+' client'+(lapsed.length!==1?'s have':' has')+' not returned within their usual ordering cycle. Dismiss hides a suggestion only; client and order records remain unchanged.</div>'+
       (lapsed.map(function(x){
-        return'<div class="card"><div class="row"><b>'+esc(x.c.name)+'</b><span class="tag" style="color:#e5484d">'+x.overdue+' days overdue</span></div>'+
+        var message='Hello '+x.c.name+', we miss you at Rioes Laundry! It has been '+x.daysSince+' days since your last order. Bring your laundry this week.';
+        return'<div class="card"><div class="row"><b>'+esc(x.c.name)+'</b><span class="tag" style="color:#d93036">'+x.overdue+' days overdue</span></div>'+
         '<div class="mut">Usually orders every ~'+x.avgGap+' days • Last order '+x.daysSince+' days ago • '+x.orders+' orders total</div>'+
-        '<div class="row2"><a class="g" href="'+wl(x.p,'Hello '+esc(x.c.name)+', we miss you at Rioes Laundry! It\'s been '+x.daysSince+' days since your last order. Bring your laundry this week – we\'re ready for you!')+'" target="_blank" rel="noopener">Send win-back</a></div></div>';
-      }).join('')||'<div class="card mut">No lapsed clients detected. Either everyone is ordering on schedule (unlikely) or you need more order history.</div>');
+        '<div class="row2"><a class="g" href="'+wl(x.p,message)+'" target="_blank" rel="noopener">Send win-back</a><button class="g" onclick="dismissLapsed(\''+encodeURIComponent(x.p)+'\')">Dismiss</button></div></div>';
+      }).join('')||'<div class="card mut">No lapsed clients to show right now.</div>');
   }
 
   if(P6.tab==='forecast'){
