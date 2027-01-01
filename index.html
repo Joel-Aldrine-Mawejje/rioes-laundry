@@ -942,40 +942,60 @@ function lapsedClients(){
 
 // ---- simple 4-week forecast ----
 function forecast(){
-  if(D.o.length<7)return null;
-  var now=Date.now(),weeks=[];
-  for(var w=7;w>=1;w--){
+  var now=Date.now(),weeks=[],activeWeeks=0;
+  for(var w=12;w>=1;w--){
     var a=now-w*7*DAY6,b=a+7*DAY6;
-    var rev=D.o.filter(function(o){return o.t>=a&&o.t<b}).reduce(function(x,o){return x+o.net},0);
-    weeks.push(rev);
+    var rev=D.o.filter(function(o){return o.t>=a&&o.t<b}).reduce(function(x,o){return x+(+o.net||0)},0);
+    weeks.push(Math.max(0,rev));if(rev>0)activeWeeks++;
   }
-  var avg=weeks.reduce(function(a,v){return a+v},0)/weeks.length;
-  var trend=(weeks[weeks.length-1]-weeks[0])/(weeks.length-1||1);
-  return{weeks:weeks,avg:avg,trend:trend,
-    next4:Array.from({length:4},function(_,i){return Math.max(0,Math.round(avg+trend*(i+1)))})};
+  if(activeWeeks<4)return null;
+  var weights=weeks.map(function(_,i){return i+1}),sumW=weights.reduce(function(a,v){return a+v},0);
+  var weighted=weeks.reduce(function(a,v,i){return a+v*weights[i]},0)/sumW;
+  var recent=weeks.slice(-4).reduce(function(a,v){return a+v},0)/4;
+  var prior=weeks.slice(-8,-4).reduce(function(a,v){return a+v},0)/4;
+  var rawTrend=(recent-prior)/4,trend=Math.max(-weighted*0.35,Math.min(weighted*0.35,rawTrend));
+  var level=weeks[0];for(var i=1;i<weeks.length;i++)level=0.35*weeks[i]+0.65*level;
+  var base=0.55*weighted+0.45*level,damp=0.65,next=[],low=[],high=[];
+  var residuals=weeks.slice(1).map(function(v,i){return v-(0.55*weeks[i]+0.45*weighted)});
+  var variance=residuals.reduce(function(a,v){return a+v*v},0)/Math.max(1,residuals.length-1),sigma=Math.sqrt(variance);
+  for(var k=1;k<=4;k++){
+    var dampedTrend=trend*(1-Math.pow(damp,k))/(1-damp),val=Math.max(0,Math.round(base+dampedTrend)),spread=Math.round(sigma*Math.sqrt(k)*1.28);
+    next.push(val);low.push(Math.max(0,val-spread));high.push(val+spread);
+  }
+  var direction=recent>prior*1.05?'up':recent<prior*0.95?'down':'stable',actions=[];
+  if(direction==='down')actions.push({title:'Protect cash flow',detail:'Compare order volume with the prior four weeks, contact overdue repeat clients and defer non-essential spending until bookings recover.'});
+  else if(direction==='up')actions.push({title:'Prepare for demand',detail:'Check detergent, packaging, delivery capacity and staff cover before the next busy week.'});
+  else actions.push({title:'Maintain the baseline',detail:'Keep follow-ups consistent and compare actual revenue with the forecast each week.'});
+  if(weighted>0&&weeks[11]<weighted*0.75)actions.push({title:'Close the recent gap',detail:'The latest week is materially below the weighted baseline. Run a focused reactivation message and track the orders it produces.'});
+  if(weighted>0&&weeks[11]>weighted*1.25)actions.push({title:'Check capacity and margin',detail:'Recent revenue is above baseline. Confirm that the extra volume is profitable and delivery promises remain realistic.'});
+  return{weeks:weeks,avg:weighted,trend:trend,next4:next,low:low,high:high,method:'12-week weighted moving average + exponential smoothing + damped trend',confidence:'Indicative range based on recent weekly forecast errors',direction:direction,actions:actions};
 }
 
-// ---- insights ----
+// ---- insights ----// ---- insights ----
 function insights(cur,prv,exp){
-  var tips=[];
-  if(prv){
-    if(cur.rev<prv.rev*0.85)tips.push({icon:'📉',text:'Revenue is down '+Math.round((1-cur.rev/prv.rev)*100)+'% vs the previous period. '+(cur.nw<prv.nw?'New client acquisition also dropped.':'Returning clients spent less.')});
-    if(cur.nw<prv.nw*0.7&&prv.nw>2)tips.push({icon:'🔍',text:'Fewer new clients this period ('+cur.nw+' vs '+prv.nw+' previously). Consider a targeted promotion or referral incentive.'});
-    if(cur.ret>cur.nw*2&&cur.rev>prv.rev)tips.push({icon:'⭐',text:'Strong repeat business this period – returning clients are driving growth. Keep loyalty rewards active.'});
-  }
-  var lapsed=lapsedClients();
-  if(lapsed.length>0)tips.push({icon:'👋',text:lapsed.length+' client'+(lapsed.length>1?'s are':' is')+' overdue for a return. '+lapsed[0].c.name+' usually orders every '+lapsed[0].avgGap+' days but hasn\'t ordered in '+lapsed[0].daysSince+' days. A targeted reminder could recover lost revenue.'});
-  if(exp.total>cur.rev*0.6&&cur.rev>0)tips.push({icon:'💸',text:'Expenses are '+Math.round(exp.total/cur.rev*100)+'% of revenue this period. Review non-essential costs.'});
-  var wd=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-  var peak=cur.weekday.indexOf(Math.max.apply(null,cur.weekday));
-  var quiet=cur.weekday.indexOf(Math.min.apply(null,cur.weekday));
-  if(cur.weekday[peak]>0)tips.push({icon:'📅',text:'Peak day: '+wd[peak]+'. Quietest: '+wd[quiet]+'. Consider scheduling maintenance or staff leave on '+wd[quiet]+'s.'});
-  var topSvc=Object.keys(cur.S).sort(function(a,b){return cur.S[b]-cur.S[a]})[0];
-  if(topSvc)tips.push({icon:'🏆',text:'Top service: '+topSvc+' ('+u(cur.S[topSvc])+'). Ensure it\'s always prominently offered to new clients.'});
+  var tips=[],lapsed=lapsedClients(),fc=forecast();
+  function add(icon,title,detail,action){tips.push({icon:icon,title:title,text:detail,action:action})}
+  if(prv&&prv.rev>0){
+    var change=(cur.rev-prv.rev)/prv.rev*100;
+    if(change<=-10)add('📉','Revenue has softened',Math.abs(Math.round(change))+'% lower than the comparison period.','Review order volume and average order value; contact the highest-value lapsed clients this week.');
+    else if(change>=10)add('📈','Revenue is growing',Math.round(change)+'% above the comparison period.','Identify which channel or service drove the lift, then repeat the strongest activity.');
+    else add('⚖️','Revenue is broadly steady','Revenue is within 10% of the comparison period.','Focus on repeat frequency and profitable service mix rather than broad discounts.');
+    if(cur.nw<prv.nw&&prv.nw>0)add('🧲','New-client acquisition is down',cur.nw+' new clients versus '+prv.nw+' in the comparison period.','Review Reach and track which messages lead to completed orders.');
+    if(cur.aov<prv.aov*0.9&&prv.aov>0)add('🧺','Average order value is falling','Average order value is down versus the comparison period.','Promote relevant add-ons such as duvets, blankets or ironing without discounting the whole bill.');
+  }else add('📊','Build a comparison baseline','Choose a previous period or custom comparison range to see meaningful changes.','Use full calendar months when reviewing monthly performance.');
+  if(cur.rev>0&&cur.cash/cur.rev<0.65)add('💳','Cash collection is lagging','Cash collected is below 65% of revenue billed in this period.','Prioritise overdue balances and confirm payment commitments before extending new credit.');
+  if(exp.total>0&&cur.rev>0&&exp.total/cur.rev>0.5)add('💸','Expenses are taking a large share of revenue',Math.round(exp.total/cur.rev*100)+'% of laundry revenue is matched by approved expenses.','Review the largest expense categories and investigate unusual changes before cutting essential inputs.');
+  if(lapsed.length)add('👋','Repeat clients need attention',lapsed.length+' clients are beyond their usual ordering cycle; '+lapsed[0].c.name+' is '+lapsed[0].overdue+' days overdue.','Open Lapsed clients, select high-value contacts and send a personalised win-back.');
+  var wd=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],peak=cur.weekday.indexOf(Math.max.apply(null,cur.weekday)),quiet=cur.weekday.indexOf(Math.min.apply(null,cur.weekday));
+  if(cur.weekday[peak]>0&&peak!==quiet)add('📅','Plan around demand','Revenue peaks on '+wd[peak]+' and is lowest on '+wd[quiet]+'.','Schedule prep and low-urgency work around the quieter day; verify the pattern over several weeks.');
+  var services=Object.keys(cur.S).sort(function(a,b){return cur.S[b]-cur.S[a]}),top=services[0];
+  if(top&&cur.S[top]>0)add('🏆','Lead with your strongest service',top+' generated '+u(cur.S[top])+' in the selected period.','Feature it in outreach and monitor its margin, not just sales.');
+  if(fc&&fc.direction==='down')add('🔭','Forecast signals softer weeks','Recent weekly revenue is below its weighted baseline.','Run a focused win-back campaign and control discretionary costs; review actual results next week.');
+  if(fc&&fc.direction==='up')add('🔭','Forecast suggests stronger demand','Recent weekly revenue is rising against its weighted baseline.','Check capacity and stock, then update the forecast as new actuals arrive.');
   return tips;
 }
 
-// ---- chart helpers ----
+// ---- chart helpers ----// ---- chart helpers ----
 var chartReg={};
 function mkChart(id,type,labels,datasets,opts){
   if(chartReg[id]){try{chartReg[id].destroy()}catch(e){}}
