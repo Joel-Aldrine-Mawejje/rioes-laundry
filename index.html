@@ -246,9 +246,10 @@ if(l&&now-l>14*DAY&&now-(c.wn||0)>30*DAY)T.push(['👋 Win-back',c.name+', away 
 if(s&&((s.exp&&s.exp<=new Date(now+7*DAY).toISOString().slice(0,10))||s.left<=1)&&c.sx!=t)T.push(['📦 Subscription ending',c.name+': '+s.left+' visits left'+(s.exp?', expires '+s.exp:''),wl(p,'Hello '+c.name+', your '+(s.plan||'subscription')+' has '+s.left+' visits left'+(s.exp?' and expires on '+s.exp:'')+'. Renew to keep your savings!'),`nudC('${p}','sx')`])});return T}
 function nud(id,k){const o=D.o.find(x=>x.id==id);o[k]=k=='un'?Date.now():1;save();setTimeout(render,400)}
 function nudC(p,k){const c=D.c[p],t=td();c[k]=k=='bn'?t.slice(0,4):k=='sx'?t:Date.now();save();setTimeout(render,400)}
+function taskDismissKey(x){var base=String(x[0]||'')+'|'+String(x[1]||'');if(/today|daily/i.test(base))base+='|'+td();return encodeURIComponent(base)}
 const tk=function(T){
   var dismissed=rioLoadDismissed('rioes_tasks_dismissed_v1');
-  T=(T||[]).filter(function(x){return !/CRM action/i.test(String(x[0]||''))&&!dismissed[encodeURIComponent(String(x[0])+'|'+String(x[1]||''))]});
+  T=(T||[]).filter(function(x){return !/CRM action/i.test(String(x[0]||''))&&!dismissed[taskDismissKey(x)]});
   if(!T.length)return'<div class="card mut">No active tasks. The board is clear for now.</div>';
   var groups={},order=[];
   T.forEach(function(x){var g=String(x[0]||'Other').split(':')[0].trim();if(!groups[g]){groups[g]=[];order.push(g)}groups[g].push(x)});
@@ -257,7 +258,7 @@ const tk=function(T){
     return'<div class="card tk"><div class="row"><b>'+esc(g)+'</b><span class="tag">'+items.length+'</span></div>'+
       '<div class="mut">'+items.slice(0,2).map(function(x){return esc(String(x[1]||'').slice(0,72))}).join(' · ')+(items.length>2?' · +'+(items.length-2)+' more':'')+'</div>'+
       '<div id="'+gid+'" style="display:none;margin-top:8px">'+items.map(function(x){
-        var key=encodeURIComponent(String(x[0])+'|'+String(x[1]||''));
+        var key=taskDismissKey(x);
         var action=x[2]?'<a class="g" href="'+x[2]+'" target="_blank" rel="noopener" '+(x[3]?'onclick="'+x[3]+'"':'')+'>Open / send</a>':x[3]?'<button class="g" onclick="'+x[3]+'">Mark done</button>':'';
         return'<div class="card" style="margin:6px 0;padding:10px"><div class="row"><b>'+esc(x[0])+'</b><button class="g" style="font-size:12px;padding:4px 8px" onclick="dismissTask(&quot;'+key+'&quot;)">Dismiss</button></div><div class="mut">'+esc(x[1]||'')+'</div><div class="row2">'+action+'</div></div>';
       }).join('')+'</div><div class="row2"><button class="g" onclick="toggleTaskGroup(&quot;'+gid+'&quot;,this)">Expand group ('+items.length+')</button></div></div>';
