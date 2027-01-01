@@ -1147,7 +1147,7 @@ vRep=function(){
 };
 </script>
 <script>
-/* ===== PATCHES + PHASE 7: CRM ===== */
+/* ===== PATCHES: operations and management ===== */
 
 /* --- PATCH 1: Fix ops history (remove undefined loads/kg/dry, add delete) --- */
 var _vOpsOrig=vOps;
@@ -1304,7 +1304,6 @@ vRep=function(){
   }
 };
 
-initCRM();
 </script>
 <script>
 /* ===== PATCH 8 ===== */
@@ -1481,7 +1480,7 @@ vSet=function(){
 
 /* Date format: ld updated at source to include day of week */
 
-/* 2. Fix: Subscriptions & CRM save to Firebase directly (not via DBH) */
+/* 2. Fix: Subscriptions save to Firebase directly (not via DBH) */
 var fbstore=function(){return typeof firebase!=='undefined'&&firebase.apps&&firebase.apps.length?firebase.firestore():null};
 /* Override putSub */
 var _putSubOrig=putSub;
@@ -1504,7 +1503,7 @@ function initSubsCloud(){
 }
 if(fbstore())initSubsCloud();
 
-if(fbstore()){initSubsCloud();initCRMCloud();}
+if(fbstore())initSubsCloud();
 
 /* 4. Phone number optional in new client form */
 var _saveCOrig=saveC;
