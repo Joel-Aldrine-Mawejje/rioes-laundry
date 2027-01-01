@@ -1,4 +1,12 @@
-<!DOCTYPE html>
+<!function p6Run(){
+  var v=P6.presetV||'30';
+  if(v!=='custom'&&typeof p6PresetRange==='function'){
+    var r=p6PresetRange(v);
+    if(r){P6.customA=r.a;P6.customB=r.b;P6.cmpFrom=r.fStr;P6.cmpTo=r.tStr;}
+  }
+  vRep();
+}
+DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Rioes Laundry</title>
@@ -59,10 +67,10 @@ const db={collection:n=>({onSnapshot:(cb,eb)=>fs.collection(n).onSnapshot(s=>cb(
 let res;const ready=new Promise(r=>res=r);window.claude={use:()=>ready};
 document.body.insertAdjacentHTML('beforeend','<div id="lg" style="position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px"><div class="card" style="width:100%;max-width:360px"><h2 style="color:var(--sky2)">Rioes Laundry</h2><div class="mut">Sign in with the account your manager created for you.</div><label>Email</label><input id="le" type="email" autocomplete="username"><label>Password</label><input id="lp" type="password" autocomplete="current-password"><div id="lr" style="color:#e5484d;min-height:20px;margin-top:6px"></div><button class="p big" id="lb">Sign in</button><div style="text-align:center;margin-top:14px"><a href="#" id="lf" style="color:var(--sky2)">Forgot password?</a></div></div></div><button id="so" class="g" style="display:none;position:fixed;right:58px;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:6;padding:4px 10px">Sign out</button>');
 const q1=s=>document.querySelector(s);
-const signIn=()=>{q1('#lr').style.color='#e5484d';q1('#lr').textContent='';au.signInWithEmailAndPassword(q1('#le').value.trim(),q1('#lp').value).catch(()=>q1('#lr').textContent='Could not sign in. Check the email and password.')};
-q1('#lb').onclick=signIn;
+const go=()=>{q1('#lr').style.color='#e5484d';q1('#lr').textContent='';au.signInWithEmailAndPassword(q1('#le').value.trim(),q1('#lp').value).catch(()=>q1('#lr').textContent='Could not sign in. Check the email and password.')};
+q1('#lb').onclick=go;
 q1('#lf').onclick=ev=>{ev.preventDefault();const r=q1('#lr'),m=q1('#le').value.trim();r.style.color='#e5484d';if(!m){r.textContent='Type your email above first, then tap Forgot password.';return}
-au.sendPasswordResetEmail(m).then(()=>{r.style.color='#1a9d6b';r.textContent='If that email has an account, a reset link is on its way. Check your spam folder too.'}).catch(e=>{r.textContent=e.code=='auth/invalid-email'?'That email does not look right.':e.code=='auth/too-many-requests'?'Too many tries. Please wait a few minutes.':'Could not send the reset email. Try again.'})};q1('#lp').onkeydown=e=>{if(e.key=='Enter')signIn()};
+au.sendPasswordResetEmail(m).then(()=>{r.style.color='#1a9d6b';r.textContent='If that email has an account, a reset link is on its way. Check your spam folder too.'}).catch(e=>{r.textContent=e.code=='auth/invalid-email'?'That email does not look right.':e.code=='auth/too-many-requests'?'Too many tries. Please wait a few minutes.':'Could not send the reset email. Try again.'})};q1('#lp').onkeydown=e=>{if(e.key=='Enter')go()};
 q1('#so').onclick=()=>au.signOut().then(()=>location.reload());
 au.onAuthStateChanged(u=>{q1('#lg').style.display=u?'none':'flex';q1('#so').style.display=u?'block':'none';window.ME=u?u.email:null;window.DN=u?u.displayName:null;if(u){fs.doc('users/'+u.email.toLowerCase()).get().then(d=>{window.ROLE=d.exists?d.data().role:null;window.UNAME=d.exists?d.data().name:null}).catch(()=>{window.ROLE=null}).then(()=>res(db))}});
 })();
@@ -381,33 +389,19 @@ function vOrders(){vOrders0();clk()}
 function vRep(){vRep3();const g=document.querySelector('#view .grid'),a=kp?Date.now()-kp*DAY:0,b=Date.now()+1;if(g)g.insertAdjacentHTML('beforebegin',`<div class="card"><b>Revenue vs cash (${kp?'last '+kp+' days':'all time'})</b><div class="lines"><div><span>Revenue earned (billed on orders)</span><span>${u(revE(a,b))}</span></div><div><span>Cash collected (money received)</span><span>${u(cashIn(a,b))}</span></div><div><span>Still owed by clients (all time)</span><span>${u(D.o.reduce((s,o)=>s+o.net-o.paid,0))}</span></div><div><span>Client credit held (unearned revenue)</span><span>${u(Object.values(D.c).reduce((s,c)=>s+(c.credit||0),0))}</span></div></div></div>`)}
 const R1=render;render=function(){R1();if(V=='dash'){const g=document.querySelector('#view .grid');if(g){const a=sod(),b=a+864e5,f=g.firstElementChild;g.style.gridTemplateColumns='repeat(auto-fit,minmax(140px,1fr))';f.innerHTML='Cash collected today<b>'+u(cashIn(a,b))+'</b>';f.insertAdjacentHTML('beforebegin','<div class="stat">Revenue earned today<b>'+u(revE(a,b))+'</b></div>')}clk()}};
 setInterval(tick,1000);
-function rcpt(id){
-  const o=D.o.find(x=>x.id==id);if(!o)return toast('Order not found');
-  const c=D.c[ph(o.ph)]||{},W=820,pad=42,items=o.items||[],sub=items.reduce((a,i)=>a+(+i.p||0)*(+i.q||0),0);
-  const H=790+items.length*48+(o.express?32:0)+(o.gd?32:0)+(o.disc?32:0),cv=document.createElement('canvas');cv.width=W;cv.height=H;
-  const x=cv.getContext('2d'),navy='#14263f',blue='#1677d2',cyan='#43c4e8',muted='#64748b',line='#e4eaf2',green='#13845d',red='#d92d3a';
-  function text(t,px,py,font,color,align){x.font=font||'16px Arial';x.fillStyle=color||navy;x.textAlign=align||'left';x.fillText(String(t),px,py);}
-  function rr(px,py,w,h,r,color){x.fillStyle=color;x.beginPath();x.moveTo(px+r,py);x.arcTo(px+w,py,px+w,py+h,r);x.arcTo(px+w,py+h,px,py+h,r);x.arcTo(px,py+h,px,py,r);x.arcTo(px,py,px+w,py,r);x.closePath();x.fill();}
-  function rule(py){x.strokeStyle=line;x.lineWidth=1;x.beginPath();x.moveTo(pad,py);x.lineTo(W-pad,py);x.stroke();}
-  x.fillStyle='#f4f7fb';x.fillRect(0,0,W,H);rr(18,18,W-36,H-36,22,'#ffffff');
-  const grad=x.createLinearGradient(40,18,W-40,166);grad.addColorStop(0,navy);grad.addColorStop(1,'#203f62');rr(40,18,W-80,148,18,navy);x.fillStyle=grad;x.fillRect(40,18,W-80,148);
-  rr(64,42,58,58,15,cyan);text('R',93,81,'bold 34px Arial',navy,'center');
-  text('RIOES LAUNDRY',140,61,'bold 25px Arial','#ffffff');text('& DRY CLEANING',140,87,'bold 13px Arial','#b8d8f1');text('KAMPALA, UGANDA',140,117,'13px Arial','#d6e5f3');
-  text('IMAGE RECEIPT',W-64,58,'bold 12px Arial','#9ee7f8','right');rr(W-214,79,150,38,10,'#2b4b6b');text('RL'+o.id,W-139,103,'bold 18px Arial','#ffffff','center');
-  text('PAYMENT RECEIPT',pad,208,'bold 12px Arial',blue);text('Order summary',pad,237,'bold 23px Arial',navy);text('Issued '+ld(o.t),W-pad,235,'14px Arial',muted,'right');
-  rr(pad,258,W-2*pad,84,14,'#f5f8fc');text('CLIENT',pad+18,282,'bold 10px Arial',muted);text((c.name||o.ph).slice(0,34),pad+18,307,'bold 17px Arial',navy);
-  text('CONTACT',W/2+20,282,'bold 10px Arial',muted);text('+'+o.ph,W/2+20,307,'bold 16px Arial',navy);text(o.mode==='Delivery'?'DELIVERY':'PICKUP',W-pad-18,282,'bold 10px Arial',muted,'right');text((o.exp||'As arranged').slice(0,24),W-pad-18,307,'14px Arial',navy,'right');
-  let y=382;rr(pad,y-25,W-2*pad,38,8,'#eaf2fb');text('ITEM / SERVICE',pad+14,y,'bold 11px Arial',navy);text('PRICE',W-286,y,'bold 11px Arial',navy,'right');text('QTY',W-202,y,'bold 11px Arial',navy,'right');text('AMOUNT',W-pad-14,y,'bold 11px Arial',navy,'right');
-  items.forEach(function(i,idx){y+=43;if(idx%2===1){x.fillStyle='#fbfcfe';x.fillRect(pad,y-24,W-2*pad,38);}text(String(i.n).slice(0,34),pad+14,y,'14px Arial',navy);text(u(i.p),W-286,y,'14px Arial',muted,'right');text(i.q,W-202,y,'14px Arial',muted,'right');text(u(i.p*i.q),W-pad-14,y,'bold 14px Arial',navy,'right');});
-  y+=22;rule(y);y+=28;
-  function total(label,value,color,bold){text(label,W-290,y,(bold?'bold ':'')+'14px Arial',color||muted);text(value,W-pad-14,y,(bold?'bold ':'')+'14px Arial',color||navy,'right');y+=29;}
-  total('Subtotal',u(sub));if(o.express)total('Express service',u(Math.max(0,o.gross-sub)));if(o.gd)total('Discount','−'+u(o.gd),green);if(o.disc)total('Loyalty points','−'+u(o.disc),green);
-  y+=2;rr(W-330,y-18,266,46,10,'#edf5ff');text('TOTAL',W-312,y+10,'bold 14px Arial',navy);text(u(o.net),W-pad-14,y+10,'bold 21px Arial',blue,'right');y+=62;
-  const paid=Math.max(0,+o.paid||0),due=Math.max(0,(+o.net||0)-paid);total('Paid',u(paid),green,true);total('Balance due',u(due),due?red:green,true);
-  y+=10;rule(y);y+=32;text('Thank you for trusting Rioes with your laundry.',W/2,y,'bold 16px Arial',navy,'center');text('Carefully cleaned. Professionally handled.',W/2,y+24,'13px Arial',muted,'center');text('Loyalty points balance: '+(c.pts||0),W/2,y+50,'bold 13px Arial',blue,'center');text('Please keep this receipt for your records.',W/2,H-54,'11px Arial',muted,'center');
-  cv.toBlob(function(blob){if(!blob)return toast('Could not create receipt image');const file=new File([blob],'Rioes-RL'+o.id+'.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:'Rioes Laundry receipt',text:'Receipt RL'+o.id+' from Rioes Laundry'}).catch(function(){downloadReceipt(blob,o.id);});}else downloadReceipt(blob,o.id);},'image/png');
-}
-function downloadReceipt(blob,id){const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download='Rioes-RL'+id+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},1000);toast('Receipt image saved. Attach it to the client message.');}
+function rcpt(id){const o=D.o.find(x=>x.id==id),c=D.c[o.ph]||{},W=760,sub=o.items.reduce((a,i)=>a+i.p*i.q,0),n=4+(o.express?1:0)+(o.gd?1:0)+(o.disc?1:0),H=460+o.items.length*44+n*40,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+const T=(t,px,py,f,col,al)=>{x.font=f||'20px Arial';x.fillStyle=col||'#0b2a3c';x.textAlign=al||'left';x.fillText(t,px,py)};
+x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#f8fcff';x.fillRect(0,0,W,130);x.fillStyle='#38b6f0';x.fillRect(0,0,W,120);x.fillStyle='#fff';x.font='bold 30px Arial';x.textAlign='left';x.fillText('Rioes Laundry',24,56);x.font='18px Arial';x.fillStyle='#e6f4fd';x.fillText('& Dry Cleaning  •  Kampala  •  RECEIPT',24,90);T('Rioes Laundry & Dry Cleaning',160,54,'bold 28px Arial','#1e8fc9');T('Kampala  •  RECEIPT',160,88,'18px Arial','#38b6f0');x.fillStyle='#38b6f0';x.fillRect(0,124,W,6);
+let y=170;T('Receipt no: '+tag(o),40,y,'bold 22px Arial');T('Date: '+ld(o.t),W-40,y,'22px Arial','#0b2a3c','right');
+y+=36;T('Client: '+(c.name||o.ph),40,y);T('Phone: +'+o.ph,W-40,y,'20px Arial','#5b7a8c','right');
+y+=36;T((o.mode=='Delivery'?'Delivery: ':'Pickup: ')+(o.exp||'to be confirmed'),40,y,'20px Arial','#5b7a8c');
+y+=44;x.fillStyle='#e3f4fd';x.fillRect(30,y-26,W-60,38);const B='bold 18px Arial';T('Item',44,y,B);T('Unit price',390,y,B,'','right');T('Qty',470,y,B,'','right');T('Line total',W-44,y,B,'','right');
+o.items.forEach(i=>{y+=44;T(String(i.n).slice(0,26),44,y,'19px Arial');T(Math.round(i.p).toLocaleString(),390,y,'19px Arial','','right');T(String(i.q),470,y,'19px Arial','','right');T(Math.round(i.p*i.q).toLocaleString(),W-44,y,'19px Arial','','right')});
+y+=18;x.fillStyle='#d3eaf7';x.fillRect(30,y,W-60,2);
+const L=(l,v,b)=>{y+=40;T(l,W-260,y,(b?'bold ':'')+'20px Arial','','right');T(v,W-44,y,(b?'bold ':'')+'20px Arial','','right')};
+L('Subtotal',u(sub));if(o.express)L('Express service',u(Math.round(o.gross-sub)));if(o.gd)L('Discount'+(o.gdl?' ('+o.gdl+')':''),'-'+u(o.gd));if(o.disc)L('Loyalty points','-'+u(o.disc));L('TOTAL',u(o.net),1);L('Paid',u(o.paid));L('Balance',u(o.net-o.paid),1);
+y+=70;T('Thank you for choosing Rioes Laundry!',W/2,y,'bold 22px Arial','#1e8fc9','center');T('Loyalty points: '+(c.pts||0),W/2,y+34,'18px Arial','#5b7a8c','center');
+cv.toBlob(bx=>{const f=new File([bx],tag(o)+'.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],text:'Receipt '+tag(o)+' from Rioes Laundry'}).catch(()=>{});else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=tag(o)+'.png';document.body.appendChild(a);a.click();a.remove();toast('Receipt image saved. Attach it in the WhatsApp chat.')}},'image/png')}
 </script>
 <script>
 const EXv=()=>{const v=parseFloat(WA.ev);return isNaN(v)?(WA.et=='pct'?30:10000):v},EXF=g=>WA.et=='pct'?Math.round(g*EXv()/100):EXv(),EXL=()=>WA.et=='pct'?EXv()+'%':u(EXv());
