@@ -2118,6 +2118,7 @@ vClientDetail=function(p){
   var rioClientFormOpen=false, rioClientPage=0, rioClientPageSize=20, rioClientSort='name';
   function rioClientFormReset(){cf={ph:'',name:'',pts:'',edit:false,addr:'',room:'',bday:'',gen:'',sp:'',sl:'',se:''};}
   vCust=function(){
+    if(typeof cliDet!=='undefined'&&cliDet){vClientDetail(cliDet);return;}
     var show=rioClientFormOpen||cf.edit;
     var form=show?'<div class="card client-form"><div class="row"><div><div class="eyebrow">CLIENT DETAILS</div><b>'+(cf.edit?'Edit client':'Add a new client')+'</b></div><button class="g" onclick="rioClientFormOpen=false;rioClientFormReset();vCust()">Close</button></div>'+
       '<div class="client-form-grid"><div><label>Full name</label><input value="'+htmlSafe(cf.name||'')+'" oninput="cf.name=this.value" placeholder="Client name"></div>'+
