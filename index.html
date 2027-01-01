@@ -2113,5 +2113,168 @@ vClientDetail=function(p){
   var style=document.createElement('style');
   style.textContent='.card details summary{list-style-position:inside}.card canvas{max-width:100%}#clientPages,#orderPages{justify-content:space-between;align-items:center;margin:12px 0}.stat .mut{font-size:11px;margin-top:4px}.card summary .tag{margin-left:8px}button:disabled{opacity:.4;cursor:not-allowed}';
   document.head.appendChild(style);
+
+  /* Rioes interface refresh: client list first, tidy task grouping, and a more deliberate visual system. */
+  var rioClientFormOpen=false, rioClientPage=0, rioClientPageSize=20, rioClientSort='name';
+  function rioClientFormReset(){cf={ph:'',name:'',pts:'',edit:false,addr:'',room:'',bday:'',gen:'',sp:'',sl:'',se:''};}
+  vCust=function(){
+    var show=rioClientFormOpen||cf.edit;
+    var form=show?'<div class="card client-form"><div class="row"><div><div class="eyebrow">CLIENT DETAILS</div><b>'+(cf.edit?'Edit client':'Add a new client')+'</b></div><button class="g" onclick="rioClientFormOpen=false;rioClientFormReset();vCust()">Close</button></div>'+
+      '<div class="client-form-grid"><div><label>Full name</label><input value="'+htmlSafe(cf.name||'')+'" oninput="cf.name=this.value" placeholder="Client name"></div>'+
+      '<div><label>Phone number</label><input inputmode="tel" placeholder="0772 123 456" value="'+htmlSafe(cf.ph||'')+'" '+(cf.edit?'readonly':'')+' oninput="cf.ph=this.value"></div>'+
+      '<div><label>Address</label><input value="'+htmlSafe(cf.addr||'')+'" oninput="cf.addr=this.value" placeholder="Area / address"></div>'+
+      '<div><label>Room number (optional)</label><input value="'+htmlSafe(cf.room||'')+'" oninput="cf.room=this.value" placeholder="Room / unit"></div>'+
+      '<div><label>Birthday (optional)</label><input type="date" value="'+htmlSafe(cf.bday||'')+'" oninput="cf.bday=this.value"></div>'+
+      '<div><label>Gender (optional)</label><select onchange="cf.gen=this.value"><option value="">Not specified</option>'+['Female','Male','Other'].map(function(g){return '<option value="'+g+'" '+(cf.gen===g?'selected':'')+'>'+g+'</option>';}).join('')+'</select></div>'+
+      '<div><label>Loyalty points</label><input type="number" min="0" value="'+htmlSafe(cf.pts||'0')+'" oninput="cf.pts=this.value"></div></div>'+
+      '<div class="row2"><button class="p" onclick="saveC()">'+(cf.edit?'Save changes':'Save client')+'</button>'+(cf.edit?'<button class="g" onclick="rioClientFormOpen=false;rioClientFormReset();vCust()">Cancel</button>':'')+'</div></div>':'';
+    $('#view').innerHTML='<div class="page-head"><div><div class="eyebrow">RELATIONSHIPS</div><h2>Clients</h2><div class="mut">Your client book, without the clutter.</div></div><button class="p add-client-btn" onclick="rioClientFormOpen=!rioClientFormOpen;rioClientPage=0;if(!rioClientFormOpen)rioClientFormReset();vCust()">'+(show?'Cancel':'＋ Add client')+'</button></div>'+
+      form+'<div class="client-toolbar"><input id="clientSearch" placeholder="Search by name or phone" value="'+htmlSafe(q||'')+'" oninput="q=this.value;rioClientPage=0;cl()">'+
+      '<select aria-label="Sort clients" onchange="rioClientSort=this.value;rioClientPage=0;cl()">'+[['name','Name: A to Z'],['name-desc','Name: Z to A'],['newest','Newest clients'],['recent','Most recent order'],['orders','Most orders'],['spend','Highest spend'],['balance','Largest unpaid balance']].map(function(x){return '<option value="'+x[0]+'" '+(rioClientSort===x[0]?'selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></div>'+
+      '<div class="chips client-segments">'+[[0,'All clients'],[7,'1+ week away'],[14,'2+ weeks'],[30,'1+ month'],[60,'2+ months'],[90,'3+ months']].map(function(x){return '<button class="chip '+(seg===x[0]?'on':'')+'" onclick="seg='+x[0]+';rioClientPage=0;vCust()">'+x[1]+'</button>';}).join('')+'</div>'+
+      '<div id="clientSummary" class="mut client-summary"></div><div id="cl" class="client-list"></div><div id="clientPages" class="row2"></div>';
+    cl();
+  };
+  saveC=function(){
+    var p=ph(cf.ph),n=String(cf.name||'').trim();
+    if(!n)return toast('Enter the client name');
+    if(p.length<10)return toast('Enter a valid phone number');
+    var e=D.c[p];if(e&&!cf.edit)return toast('That number already belongs to '+e.name);
+    var pts=Math.max(0,Math.floor(+cf.pts||0));
+    var d={name:n,pts:pts,addr:cf.addr||'',room:cf.room||'',bday:cf.bday||'',gen:cf.gen||''};
+    if(cf.edit){Object.assign(e,d);}else D.c[p]=Object.assign({spent:0,visits:0},d);
+    save();toast(cf.edit?'Client updated':'Client added');rioClientFormOpen=false;rioClientFormReset();rioClientPage=0;vCust();
+  };
+  editC=function(p){var c=D.c[p]||{};cf={ph:p,name:c.name||'',pts:String(c.pts||0),edit:true,addr:c.addr||'',room:c.room||'',bday:c.bday||'',gen:c.gen||''};rioClientFormOpen=true;vCust();scrollTo(0,0);};
+  cl=function(){
+    var term=String(q||'').toLowerCase(),now=Date.now();
+    var rows=Object.entries(D.c).map(function(e){var p=e[0],c=e[1],l=lastOrd(p),orders=D.o.filter(function(o){return o.ph===p;}),balance=orders.reduce(function(a,o){return a+Math.max(0,bal(o));},0);return {p:p,c:c,l:l,orders:orders,balance:balance};})
+      .filter(function(x){return (!term||(String(x.c.name||'')+' '+x.p).toLowerCase().includes(term))&&(!seg||(x.l&&now-x.l>seg*DAY));});
+    rows.sort(function(a,b){
+      if(rioClientSort==='name-desc')return String(b.c.name||'').localeCompare(String(a.c.name||''));
+      if(rioClientSort==='newest')return (+b.c.createdAt||0)-(+a.c.createdAt||0)||String(b.p).localeCompare(String(a.p));
+      if(rioClientSort==='recent')return (b.l||0)-(a.l||0);
+      if(rioClientSort==='orders')return b.orders.length-a.orders.length;
+      if(rioClientSort==='spend')return (+b.c.spent||0)-(+a.c.spent||0);
+      if(rioClientSort==='balance')return b.balance-a.balance;
+      return String(a.c.name||'').localeCompare(String(b.c.name||''));
+    });
+    var total=rows.length,pages=Math.max(1,Math.ceil(total/rioClientPageSize));rioClientPage=Math.min(rioClientPage,pages-1);
+    var shown=rows.slice(rioClientPage*rioClientPageSize,(rioClientPage+1)*rioClientPageSize);
+    var host=$('#cl');if(!host)return;
+    host.innerHTML=shown.map(function(x){
+      var p=x.p,c=x.c,d=x.l?Math.floor((now-x.l)/DAY):null;
+      return '<div class="client-row"><div class="client-avatar">'+htmlSafe(String(c.name||'?').trim().split(/\\s+/).slice(0,2).map(function(w){return w.charAt(0).toUpperCase();}).join(''))+'</div><div class="client-main"><div class="row client-name-row"><b>'+htmlSafe(c.name||'Unnamed client')+'</b><span class="tag">'+x.orders.length+' orders</span></div><div class="mut">+'+htmlSafe(p)+(c.gen?' · '+htmlSafe(c.gen):'')+(c.addr?' · '+htmlSafe(c.addr):'')+'</div><div class="client-metrics"><span>'+u(c.spent||0)+' spent</span><span>'+(c.pts||0)+' loyalty points</span><span class="'+(x.balance>0?'amount-due':'amount-paid')+'">'+(x.balance>0?'Due '+u(x.balance):'No balance due')+'</span><span>'+(d===null?'No orders yet':'Last order '+d+'d ago')+'</span></div></div><div class="client-actions"><a class="g" href="'+wl(p,fill(d>=7?WA.back:'Hello {name}, you have {pts} loyalty points at Rioes Laundry. Bring your next load and redeem them!',{name:c.name,pts:c.pts||0}))+'" target="_blank" rel="noopener" aria-label="Message client">Message</a><button class="g" onclick="editC(\''+p+'\')">Edit</button><button class="g" onclick="delC(\''+p+'\')">'+(rm===p?'Tap again to remove':'Remove')+'</button></div></div>';
+    }).join('')||'<div class="card empty-state"><b>No clients found</b><div class="mut">Try another search or clear the selected segment.</div></div>';
+    var sum=$('#clientSummary');if(sum)sum.textContent=total?'Showing '+(rioClientPage*rioClientPageSize+1)+'–'+Math.min((rioClientPage+1)*rioClientPageSize,total)+' of '+total+' clients':'0 clients';
+    var pagesEl=$('#clientPages');if(pagesEl)pagesEl.innerHTML='<label class="page-size-label">Show <select onchange="rioClientPageSize=+this.value;rioClientPage=0;cl()"><option '+(rioClientPageSize===10?'selected':'')+'>10</option><option '+(rioClientPageSize===20?'selected':'')+'>20</option><option '+(rioClientPageSize===50?'selected':'')+'>50</option></select> per page</label><button class="g" '+(rioClientPage===0?'disabled':'')+' onclick="rioClientPage=Math.max(0,rioClientPage-1);cl()">← Previous</button><span class="mut">Page '+(rioClientPage+1)+' of '+pages+'</span><button class="g" '+(rioClientPage>=pages-1?'disabled':'')+' onclick="rioClientPage=Math.min('+(pages-1)+',rioClientPage+1);cl()">Next →</button>';
+  };
+  /* Keep one shared expandable balance-due group, regardless of each order's balance amount. */
+  vWork=function(){
+    var T=tasks().filter(function(x){return !taskDismissed[taskKey(x)];});
+    var due=[],other=[];
+    T.forEach(function(x){if(/^💰 Unpaid\\b/.test(String(x[0]||'')))due.push(x);else other.push(x);});
+    var groups={};other.forEach(function(x){var k=String(x[0]||'Other');(groups[k]=groups[k]||[]).push(x);});
+    var keys=Object.keys(groups).sort(function(a,b){return a.localeCompare(b);});
+    if(due.length)groups['💰 Balances due']=due;
+    var allKeys=keys.concat(due.length?['💰 Balances due']:[]);
+    $('#view').innerHTML='<div class="page-head"><div><div class="eyebrow">OPERATIONS</div><h2>Tasks</h2><div class="mut">A single queue for what needs attention.</div></div><span class="tag">'+T.length+' open</span></div>'+
+      '<div class="grid task-stats" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))"><div class="stat">Open reminders<b>'+T.length+'</b></div><div class="stat">Task groups<b>'+allKeys.length+'</b></div><div class="stat">Balances due<b class="amount-due">'+due.length+'</b></div></div>'+
+      '<div class="row2 task-tools"><button class="g" onclick="restoreTasks()">Restore dismissed tasks</button><button class="g" onclick="document.querySelectorAll(\'#taskGroups details\').forEach(function(x){x.open=true})">Expand all</button><button class="g" onclick="document.querySelectorAll(\'#taskGroups details\').forEach(function(x){x.open=false})">Collapse all</button></div>'+
+      '<div id="taskGroups">'+(allKeys.map(function(k,i){
+        var items=groups[k];
+        return '<details class="card task-group" '+(k==='💰 Balances due'?'':'')+'><summary><span>'+htmlSafe(k)+'</span><span class="tag">'+items.length+'</span></summary>'+
+          items.map(function(x){
+            var link=x[2]?'<a class="g" href="'+x[2]+'" target="_blank" rel="noopener">Open action</a>':'';
+            var action=x[3]?'<button class="p" onclick="'+String(x[3]).replace(/"/g,'&quot;')+'">Mark handled</button>':'';
+            return '<div class="task-item"><div><b>'+htmlSafe(String(x[1]||k).replace(/^💰 Unpaid\\s*/,'Order balance · '))+'</b></div><div class="row2">'+link+action+'<button class="g" onclick="dismissTask('+JSON.stringify(taskKey(x)).replace(/"/g,'&quot;')+')">Dismiss</button></div></div>';
+          }).join('')+'</details>';
+      }).join('')||'<div class="card empty-state">No open tasks. Enjoy the rare moment of peace.</div>')+'</div>';
+  };
+  /* A balance sort should show genuinely outstanding balances only, never zero-balance orders. */
+  var _rioOlBeforeBalance=ol;
+  ol=function(){
+    if(orderSort==='balance'&&orderPayFilter==='all')orderPayFilter='unpaid';
+    _rioOlBeforeBalance();
+  };
+  /* Modern navigation iconography and responsive visual refresh. */
+  NAV.splice(0,NAV.length,
+    ['dash','⌂','Home'],['work','✓','Tasks'],['new','＋','New order'],['orders','▤','Orders'],
+    ['cust','♙','Clients'],['subs','▧','Plans'],['rep','◫','Reports'],['set','⚙','Settings']);
+  var rioStyle=document.createElement('style');
+  rioStyle.textContent=`
+    :root{--bg:#f4f7fb;--card:#fff;--ink:#15263d;--mut:#718096;--sky:#2878f0;--sky2:#1d5fc5;--tint:#eaf1ff;--line:#e2e8f0;--ok:#14845d;--danger:#d92d3a;--shadow:0 8px 28px rgba(20,42,76,.055);color-scheme:light}
+    :root[data-theme="dark"]{--bg:#0d1523;--card:#141f30;--ink:#edf3ff;--mut:#9aaac0;--tint:#1b3152;--line:#26354b;--shadow:0 8px 28px rgba(0,0,0,.18);color-scheme:dark}
+    @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1523;--card:#141f30;--ink:#edf3ff;--mut:#9aaac0;--tint:#1b3152;--line:#26354b;--shadow:0 8px 28px rgba(0,0,0,.18);color-scheme:dark}}
+    body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.01em;background:radial-gradient(ellipse at 85% -10%,rgba(40,120,240,.10),transparent 38%),var(--bg)}
+    #app{min-height:100vh}
+    .side{width:248px;padding:26px 16px;background:var(--card);border-right:1px solid var(--line);box-shadow:8px 0 30px rgba(25,45,80,.025);gap:7px}
+    .brand{font-size:21px;letter-spacing:-.04em;color:var(--ink);padding:8px 12px 18px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+    .brand:before{content:"R";display:inline-grid;place-items:center;width:34px;height:34px;margin-right:9px;border-radius:12px;background:linear-gradient(135deg,#2878f0,#55c3f2);color:white;font-weight:900;box-shadow:0 6px 15px rgba(40,120,240,.24)}
+    .brand small{margin-top:4px;letter-spacing:0;font-size:11px}
+    .nb{display:flex;align-items:center;gap:12px;text-align:left;padding:11px 13px;border-radius:12px;font-weight:600;color:var(--mut);transition:background .18s ease,color .18s ease,transform .18s ease}
+    .nb:hover{background:var(--tint);color:var(--sky2);transform:translateX(2px)}
+    .nb span{display:inline-grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:10px;background:var(--bg);font-size:18px;font-weight:700;color:var(--ink)}
+    .nb.on{background:var(--tint);color:var(--sky2);box-shadow:inset 3px 0 0 var(--sky)}
+    .nb.on span{background:var(--sky);color:white}
+    main{max-width:1180px;padding:30px 30px 96px}
+    h2{font-size:clamp(25px,3vw,32px);letter-spacing:-.045em;line-height:1.15;margin:2px 0 8px;font-weight:800}
+    h3{letter-spacing:-.025em}
+    .card,.stat{border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:17px}
+    .stat{padding:16px;background:linear-gradient(155deg,var(--card),var(--bg));}
+    .stat b{font-size:clamp(20px,2.5vw,27px);letter-spacing:-.035em;color:var(--ink);margin-top:5px}
+    .tag{background:var(--tint);color:var(--sky2);padding:4px 10px;border-radius:8px;font-weight:750}
+    button.p{background:linear-gradient(135deg,#2878f0,#1d63d3);border:1px solid #2878f0;box-shadow:0 5px 14px rgba(40,120,240,.18);border-radius:11px}
+    button.g,a.g{border-color:var(--line);background:var(--card);color:var(--ink);border-radius:11px;transition:border-color .15s ease,background .15s ease}
+    button.g:hover,a.g:hover{border-color:var(--sky);background:var(--tint)}
+    input,select,textarea{border-color:var(--line);border-radius:11px;padding:11px 12px;background:var(--card);transition:border-color .15s ease,box-shadow .15s ease}
+    input:focus,select:focus,textarea:focus{outline:none;border-color:var(--sky);box-shadow:0 0 0 3px rgba(40,120,240,.12)}
+    .chips{gap:8px;padding:4px 0 10px}
+    .chip{border-color:var(--line);border-radius:10px;padding:8px 12px;font-weight:650}
+    .chip.on{background:var(--sky);border-color:var(--sky);box-shadow:0 4px 12px rgba(40,120,240,.16)}
+    .bottom{grid-template-columns:repeat(5,minmax(0,1fr));padding:8px 5px calc(8px + env(safe-area-inset-bottom,0px));gap:4px;background:rgba(255,255,255,.94);backdrop-filter:blur(18px);box-shadow:0 -8px 28px rgba(18,38,72,.08);border-top:1px solid var(--line)}
+    .bottom .nb{display:flex;flex-direction:column;gap:2px;align-items:center;padding:5px 1px;font-size:10px;font-weight:700}
+    .bottom .nb span{width:27px;height:27px;flex-basis:27px;font-size:17px;border-radius:9px}
+    .bottom .nb.on{box-shadow:none}
+    .bottom .nb.on span{background:var(--sky);color:#fff}
+    .toast{box-shadow:0 10px 32px rgba(0,0,0,.18);border:1px solid var(--line)}
+    .page-head{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:4px 0 20px}
+    .eyebrow{font-size:10px;font-weight:850;letter-spacing:.14em;color:var(--sky2);margin-bottom:5px}
+    .page-head .mut{margin-top:6px}
+    .add-client-btn{white-space:nowrap;min-height:44px}
+    .client-form{margin-bottom:20px;background:linear-gradient(150deg,var(--card),var(--tint));}
+    .client-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;margin-top:12px}
+    .client-toolbar{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:10px;margin:14px 0 8px}
+    .client-segments{overflow-x:auto}
+    .client-summary{margin:8px 2px 12px}
+    .client-list{display:flex;flex-direction:column;gap:10px}
+    .client-row{display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px;box-shadow:var(--shadow)}
+    .client-avatar{width:44px;height:44px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,var(--tint),var(--bg));color:var(--sky2);font-weight:850;font-size:15px}
+    .client-main{min-width:0}
+    .client-name-row{justify-content:flex-start;flex-wrap:wrap;margin-bottom:4px}
+    .client-metrics{display:flex;flex-wrap:wrap;gap:6px 15px;font-size:12px;color:var(--mut);margin-top:9px}
+    .client-metrics span{white-space:nowrap}
+    .client-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+    .client-actions button,.client-actions a{padding:7px 10px;font-size:12px}
+    .amount-due{color:#d92d3a!important;font-weight:800}
+    .amount-paid{color:#14845d!important;font-weight:800}
+    .client-metrics .amount-due,.client-metrics .amount-paid{background:var(--bg);padding:3px 7px;border-radius:7px}
+    #clientPages{align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0}
+    .page-size-label{display:flex;align-items:center;gap:8px;margin:0;color:var(--mut)}
+    .page-size-label select{width:auto;padding:6px}
+    .task-group summary{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;list-style:none;font-weight:800;padding:3px 0}
+    .task-group summary::-webkit-details-marker{display:none}
+    .task-group summary:after{content:"⌄";color:var(--mut);margin-left:auto;order:2}
+    .task-group[open] summary:after{content:"⌃"}
+    .task-item{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+    .task-tools{margin:10px 0 14px}
+    .task-stats{margin-bottom:10px}
+    .empty-state{padding:28px;text-align:center}
+    .amount-due{color:#d92d3a!important}.amount-paid{color:#14845d!important}
+    @media(max-width:799px){main{padding:20px 14px 110px}.side{display:none}.bottom{display:grid}.page-head{align-items:flex-start}.client-toolbar{grid-template-columns:1fr}.client-form-grid{grid-template-columns:1fr}.client-row{grid-template-columns:38px minmax(0,1fr);gap:10px;padding:12px}.client-avatar{width:38px;height:38px;border-radius:12px}.client-actions{grid-column:1/-1;justify-content:flex-start;border-top:1px solid var(--line);padding-top:10px}.client-metrics{gap:5px 10px}.client-actions button,.client-actions a{padding:8px 10px}.add-client-btn{padding:10px 12px!important}.stat{padding:12px}.stat b{font-size:21px}}
+    @media(min-width:800px){main{padding:32px 38px 40px}.bottom{display:none}}
+  `;
+  document.head.appendChild(rioStyle);
+
 })();
 </script>
